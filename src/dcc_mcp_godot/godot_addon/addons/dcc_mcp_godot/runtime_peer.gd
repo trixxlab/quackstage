@@ -28,6 +28,8 @@ const FORBIDDEN_ACTION_SELECTOR_TERMS := [
 	"multiplayer", "peer", "rpc",
 ]
 
+const DirectorProbe = preload("res://addons/dcc_mcp_godot/director_probe.gd")
+var _director: DirectorProbe
 var _recording := false
 var _recorded_events: Array[Dictionary] = []
 var _last_test_report := {"status": "not_run", "assertions": []}
@@ -43,6 +45,8 @@ var _pending_capture_frames: Dictionary = {}
 
 
 func _ready() -> void:
+	if ProjectSettings.get_setting("dcc_mcp/director/enabled", false):
+		_director = DirectorProbe.new()
 	_ensure_typed_runtime_id()
 	set_process(true)
 	_register_debugger()
@@ -54,7 +58,22 @@ func _exit_tree() -> void:
 	_pending_capture_frames = {}
 
 
+func _director_scene() -> int:
+	var scene := get_tree().current_scene
+	return scene.get_instance_id() if scene else 0
+
+
+func _director_emit(item: Dictionary) -> void:
+	if item.type == "mouse_click":
+		_simulate_mouse_click(item)
+	else:
+		_simulate_mouse_move(item)
+
+
 func _process(_delta: float) -> void:
+	if _director != null:
+		_director.sample(Time.get_ticks_usec())
+		_director.advance(Engine.get_process_frames(), _director_scene(), _director_emit)
 	_expire_typed_action_reservation()
 	_advance_capture_frames()
 	if not _debugger_registered:
@@ -325,6 +344,8 @@ func _get_runtime_status(params: Dictionary) -> Dictionary:
 		"scene": get_tree().current_scene.scene_file_path if get_tree().current_scene else "",
 		"typed_actions": _typed_action_status(),
 	}
+	if _director != null:
+		result["director"] = _director.status()
 	result["budget_ms"] = budget_ms
 	result["elapsed_ms"] = _elapsed_ms(started_usec)
 	result["budget_exceeded"] = result.elapsed_ms >= budget_ms
@@ -1645,6 +1666,11 @@ func _record_event(kind: String, params: Dictionary) -> void:
 
 func _replay_recording(params: Dictionary) -> Dictionary:
 	var events: Array = params.get("events", _recorded_events)
+	if _director != null and not events.is_empty() and events[0] is Dictionary and events[0].has("frame"):
+		if _recording: return _error("Stop recording before replay")
+		var result := _director.schedule(events, Engine.get_process_frames(), _director_scene())
+		if result.has("error"): return _error(result.error)
+		return result
 	var normalized: Array[Dictionary] = []
 	for item in events:
 		if not item is Dictionary:
@@ -1802,6 +1828,9 @@ func _run_stress_test(params: Dictionary) -> Dictionary:
 	var frames := clampi(int(params.get("frames", 60)), 1, MAX_FRAMES)
 	var metrics := _get_performance_monitors()
 	_last_test_report = {"status": "sampled", "frames_requested": frames, "metrics": metrics, "note": "Metrics are sampled from the current frame; use repeated calls for a time series."}
+	if _director != null:
+		_last_test_report["window"] = _director.window(frames)
+		_last_test_report["note"] = "Metrics describe the current frame. The window contains completed wall-time frame intervals."
 	return _last_test_report
 
 
