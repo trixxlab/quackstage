@@ -27,19 +27,10 @@ func sample(now_usec: int) -> void:
 func window(requested: int) -> Dictionary:
 	var n := mini(_count, clampi(requested, 1, LIMIT))
 	var history: Array[float] = []
-	var sum := 0.
-	var slow := 0
 	for i in n:
-		var ms := float(_history[posmod(_index - n + i, LIMIT)]) / 1000.
-		history.append(ms)
-		sum += ms
-		slow += int(ms > 1000. / 30.)
-	var report := {"count":n, "frame_ms":history, "over_33ms":slow}
-	if n > 0:
-		var ordered := history.duplicate()
-		ordered.sort()
-		report.merge({"mean_ms":sum / n, "fps":1000. * n / sum,
-			"p95_ms":ordered[ceili(.95 * n) - 1], "p99_ms":ordered[ceili(.99 * n) - 1]})
+		history.append(float(_history[posmod(_index - n + i, LIMIT)]) / 1000.0)
+	var report := preload("res://addons/dcc_mcp_godot/director_metrics.gd").summarize(history)
+	report.frame_ms = history
 	return report
 
 func schedule(events: Array, frame: int, owner: int) -> Dictionary:

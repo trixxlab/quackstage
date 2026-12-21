@@ -30,6 +30,8 @@ const FORBIDDEN_ACTION_SELECTOR_TERMS := [
 
 const DirectorProbe = preload("res://addons/dcc_mcp_godot/director_probe.gd")
 var _director: DirectorProbe
+const DirectorSession = preload("res://addons/dcc_mcp_godot/director_session.gd")
+var _director_session: DirectorSession
 var _recording := false
 var _recorded_events: Array[Dictionary] = []
 var _last_test_report := {"status": "not_run", "assertions": []}
@@ -47,6 +49,7 @@ var _pending_capture_frames: Dictionary = {}
 func _ready() -> void:
 	if ProjectSettings.get_setting("dcc_mcp/director/enabled", false):
 		_director = DirectorProbe.new()
+		_director_session = DirectorSession.new()
 	_ensure_typed_runtime_id()
 	set_process(true)
 	_register_debugger()
@@ -72,8 +75,13 @@ func _director_emit(item: Dictionary) -> void:
 
 func _process(_delta: float) -> void:
 	if _director != null:
-		_director.sample(Time.get_ticks_usec())
-		_director.advance(Engine.get_process_frames(), _director_scene(), _director_emit)
+		var now := Time.get_ticks_usec()
+		var frame := Engine.get_process_frames()
+		var scene := _director_scene()
+		_director.sample(now)
+		if _director_session.active:
+			_director_session.sample(now, frame, scene)
+		_director.advance(frame, scene, _director_emit)
 	_expire_typed_action_reservation()
 	_advance_capture_frames()
 	if not _debugger_registered:
@@ -346,6 +354,7 @@ func _get_runtime_status(params: Dictionary) -> Dictionary:
 	}
 	if _director != null:
 		result["director"] = _director.status()
+		result["director"]["session"] = _director_session.status()
 	result["budget_ms"] = budget_ms
 	result["elapsed_ms"] = _elapsed_ms(started_usec)
 	result["budget_exceeded"] = result.elapsed_ms >= budget_ms
@@ -1825,6 +1834,12 @@ func _run_test_scenario(params: Dictionary) -> Dictionary:
 
 
 func _run_stress_test(params: Dictionary) -> Dictionary:
+	if _director_session != null and params.has("director"):
+		var response := _director_session.request(params.director, get_tree().current_scene)
+		if response.has("__error__"):
+			return response
+		_last_test_report = {"status": "director", "director": response}
+		return _last_test_report
 	var frames := clampi(int(params.get("frames", 60)), 1, MAX_FRAMES)
 	var metrics := _get_performance_monitors()
 	_last_test_report = {"status": "sampled", "frames_requested": frames, "metrics": metrics, "note": "Metrics are sampled from the current frame; use repeated calls for a time series."}
