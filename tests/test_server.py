@@ -1,4 +1,37 @@
+from pathlib import Path
+
+import pytest
+
 from dcc_mcp_godot.server import GodotMcpServer
+
+
+@pytest.fixture(autouse=True)
+def isolated_server_state(monkeypatch, tmp_path):
+    """Use Core's actual persistent backend, independently of platform data folders."""
+    monkeypatch.delenv("DCC_MCP_DISABLE_JOB_PERSISTENCE", raising=False)
+    monkeypatch.setenv("DCC_MCP_JOB_STORAGE_PATH", str(tmp_path / "jobs.sqlite"))
+    monkeypatch.setenv("DCC_MCP_LOG_DIR", str(tmp_path / "logs"))
+    monkeypatch.setenv("DCC_MCP_REGISTRY_DIR", str(tmp_path / "registry"))
+    monkeypatch.setenv("DCC_MCP_CHECKPOINT_DIR", str(tmp_path / "checkpoints"))
+    monkeypatch.setenv("DCC_MCP_DISABLE_TELEMETRY", "1")
+
+
+def test_job_persistence_uses_explicit_database(tmp_path):
+    server = GodotMcpServer(port=0)
+    try:
+        summary = server.observability.observability_summary
+        assert summary["job_persistence"] is True
+        assert summary["job_persistence_state"] == "healthy"
+        assert Path(summary["job_db"]).samefile(tmp_path / "jobs.sqlite")
+    finally:
+        server.stop()
+
+
+def test_invalid_database_refuses_in_memory_fallback(monkeypatch, tmp_path):
+    # A directory is an invalid SQLite file even under an elevated account.
+    monkeypatch.setenv("DCC_MCP_JOB_STORAGE_PATH", str(tmp_path))
+    with pytest.raises(RuntimeError, match="job persistence unavailable"):
+        GodotMcpServer(port=0)
 
 
 def test_server_wires_http_main_affinity_dispatcher():

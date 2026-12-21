@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 import os
+import shutil
+from pathlib import Path
+
+import pytest
 
 from dcc_mcp_godot import server as server_module
 from dcc_mcp_godot.domain_policy import ENV_EXCLUDE_DOMAINS
@@ -82,7 +86,17 @@ def test_server_resolves_domain_exclusion_from_env(monkeypatch) -> None:
         server.stop()
 
 
-def test_excluded_domains_cannot_be_loaded(monkeypatch) -> None:
+@pytest.mark.parametrize("external", [False, True])
+def test_excluded_domains_cannot_be_loaded(monkeypatch, tmp_path, external) -> None:
+    # Ignore operator-specific roots. Still test an explicitly discovered copy
+    # of the forbidden skill alongside the filtered bundled catalog.
+    monkeypatch.setenv("DCC_MCP_DISABLE_DEFAULT_SKILL_PATHS", "1")
+    monkeypatch.delenv("DCC_MCP_SKILL_PATHS", raising=False)
+    monkeypatch.delenv("DCC_MCP_GODOT_SKILL_PATHS", raising=False)
+    if external:
+        src = Path(server_module.__file__).parent / "skills" / "godot-vfx"
+        shutil.copytree(src, tmp_path / "skills" / "godot-vfx")
+        monkeypatch.setenv("DCC_MCP_GODOT_SKILL_PATHS", str(tmp_path / "skills"))
     monkeypatch.setenv(ENV_EXCLUDE_DOMAINS, "vfx")
     server = server_module.GodotMcpServer(
         port=0,
@@ -95,6 +109,9 @@ def test_excluded_domains_cannot_be_loaded(monkeypatch) -> None:
         enable_checkpoint_tools=False,
     )
     try:
+        if external:
+            roots = {Path(path) for path in server.collect_skill_search_paths()}
+            assert tmp_path / "skills" in roots
         server.register_builtin_actions()
         assert server.load_skill("godot-vfx") is False
         assert server.is_skill_loaded("godot-vfx") is False

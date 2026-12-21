@@ -51,3 +51,27 @@ The WebSocket bridge is configured separately. Set both
 endpoint before launching the adapter and editor. The addon consumes the URL;
 the Python bridge consumes the port. Configuration does not establish native
 editor readiness or prove that a PNG has finished importing.
+
+## Running with a redirected or disposable profile
+
+On Windows a process can have a valid `USERPROFILE` while the Core native
+resolver cannot determine platform data directories. In this case an
+unconfigured server can report `job persistence unavailable (path)` or skill
+discovery can report `Cannot determine data directory`. Changing the Python
+home environment alone does not guarantee a private native data directory.
+
+For a dedicated test or standalone process, provision a private, writable
+directory and give each concurrent server its own state. Before constructing
+the server set `DCC_MCP_JOB_STORAGE_PATH` to an absolute SQLite **file**,
+`DCC_MCP_LOG_DIR`, `DCC_MCP_REGISTRY_DIR` and `DCC_MCP_CHECKPOINT_DIR` to
+absolute directories. For a test restricted to the bundled catalog set
+`DCC_MCP_DISABLE_DEFAULT_SKILL_PATHS=1` and clear any inherited
+`DCC_MCP_SKILL_PATHS` and `DCC_MCP_GODOT_SKILL_PATHS`. Explicit roots supplied
+by the test are still searched and domain exclusion still applies. Do not set
+this discovery option when operator-installed catalogs are required.
+
+The adapter keeps Core's refusal to start with unavailable persistent history.
+Verify `server.observability.observability_summary` reports a healthy state and
+the intended `job_db` file. No in-memory fallback or global environment
+mutation is introduced. The tests in `tests/test_server.py` exercise both
+the working file and an invalid directory supplied in its place.
