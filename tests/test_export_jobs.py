@@ -187,7 +187,12 @@ class ExportJobs(unittest.TestCase):
                 module.validate_start({**self.params, "path": path}, self.context)
 
     def test_symlink_path_is_rejected(self):
-        (self.project / "link").symlink_to(self.root, target_is_directory=True)
+        try:
+            (self.project / "link").symlink_to(self.root, target_is_directory=True)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) != 1314:
+                raise
+            self.skipTest("Windows denied symlink creation (privilege 1314)")
         with self.assertRaisesRegex(ValueError, "symlink"):
             module.validate_start({**self.params, "path": "link/out/index.html"}, self.context)
 
@@ -211,7 +216,12 @@ class ExportJobs(unittest.TestCase):
 
     def test_project_alias_persists_canonical_identity_and_recovery_keeps_slot(self):
         alias = self.root / "project-alias"
-        alias.symlink_to(self.project, target_is_directory=True)
+        try:
+            alias.symlink_to(self.project, target_is_directory=True)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) != 1314:
+                raise
+            self.skipTest("Windows denied symlink creation (privilege 1314)")
         context = {**self.context, "project_path": str(alias)}
         manager = self.manager()
         manager.start(self.params, context)

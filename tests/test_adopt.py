@@ -250,7 +250,12 @@ def test_verify_rejects_symlinked_addon_root_before_resolving(tmp_path: Path):
     shutil.copytree(addon_source(), external)
     addons = tmp_path / "addons"
     addons.mkdir()
-    (addons / "dcc_mcp_godot").symlink_to(external, target_is_directory=True)
+    try:
+        (addons / "dcc_mcp_godot").symlink_to(external, target_is_directory=True)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) != 1314:
+            raise
+        pytest.skip("Windows denied symlink creation (privilege 1314)")
 
     with pytest.raises(ReceiptError, match="destination_path_linked"):
         adopt_module.verify_copied_addon(addons / "dcc_mcp_godot", project=tmp_path)
@@ -265,7 +270,12 @@ def test_adopt_cli_rejects_symlinked_addon_root_without_writing(
     shutil.copytree(addon_source(), external)
     addons = tmp_path / "addons"
     addons.mkdir()
-    (addons / "dcc_mcp_godot").symlink_to(external, target_is_directory=True)
+    try:
+        (addons / "dcc_mcp_godot").symlink_to(external, target_is_directory=True)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) != 1314:
+            raise
+        pytest.skip("Windows denied symlink creation (privilege 1314)")
 
     code = install_module.main(["adopt", str(tmp_path), "--dry-run", "--json"])
 

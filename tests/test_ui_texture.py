@@ -165,14 +165,24 @@ def test_bad_source_never_reaches_host_assignment(project, tmp_path, monkeypatch
     elif change == "symlink":
         outside = tmp_path / "other.png"
         outside.write_bytes(png_bytes())
-        path.symlink_to(outside)
+        try:
+            path.symlink_to(outside)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) != 1314:
+                raise
+            pytest.skip("Windows denied symlink creation (privilege 1314)")
     elif change == "parent_symlink":
         (project / "assets/icon.png.import").unlink()
         (project / "assets").rmdir()
         other = tmp_path / "other"
         other.mkdir()
         (other / "icon.png").write_bytes(png_bytes())
-        (project / "assets").symlink_to(other, target_is_directory=True)
+        try:
+            (project / "assets").symlink_to(other, target_is_directory=True)
+        except OSError as exc:
+            if getattr(exc, "winerror", None) != 1314:
+                raise
+            pytest.skip("Windows denied symlink creation (privilege 1314)")
     elif change == "fifo":
         if not hasattr(os, "mkfifo"):
             pytest.skip("FIFO not supported")
@@ -247,15 +257,23 @@ def test_unsupported_or_ambiguous_import_is_rejected(project, old, new):
         prepare_texture(str(project), PARAMS)
 
 
-def test_imported_file_symlink_and_resource_redirect_rejected(project):
+def test_imported_file_symlink_rejected(project):
     path = next((project / ".godot/imported").glob("*.ctex"))
     data = path.read_bytes()
     path.unlink()
     target = project / "other.ctex"
     target.write_bytes(data)
-    path.symlink_to(target)
+    try:
+        path.symlink_to(target)
+    except OSError as exc:
+        if getattr(exc, "winerror", None) != 1314:
+            raise
+        pytest.skip("Windows denied symlink creation (privilege 1314)")
     with pytest.raises(TextureValidationError, match="Symlinks"):
         prepare_texture(str(project), PARAMS)
+
+
+def test_imported_resource_redirect_rejected(project):
     metadata = project / "assets/icon.png.import"
     metadata.write_text(
         metadata.read_text().replace('path="res://.godot/imported/', 'path="res://../')
