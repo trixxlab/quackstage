@@ -162,7 +162,7 @@ def test_game_tools_match_the_running_game(tmp_path: Path) -> None:
     _godot()
     project = _project(tmp_path)
     script = str(FIXTURES / "runtime_checks.gd")
-    _assert_checks(_run(tmp_path, project, "--script", script), 45)
+    _assert_checks(_run(tmp_path, project, "--script", script), 53)
 
 
 @pytest.mark.parametrize(

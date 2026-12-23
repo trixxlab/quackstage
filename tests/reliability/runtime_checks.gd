@@ -223,6 +223,8 @@ func _check_buttons() -> void:
 	check("a disabled button is refused", clicked.has("__error__") and hits[0] == 0, clicked)
 	button.disabled = false
 
+	await _check_button_captions(layer, button)
+
 	root.content_scale_size = Vector2i(640, 360)
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_CANVAS_ITEMS
 	root.size = Vector2i(1280, 720)
@@ -275,6 +277,64 @@ func _check_buttons() -> void:
 	root.content_scale_mode = Window.CONTENT_SCALE_MODE_DISABLED
 	root.size = Vector2i(640, 360)
 	await frames(3)
+
+
+# Games often leave Button.text empty and draw the caption with Labels.
+func _check_button_captions(layer: CanvasLayer, button: Button) -> void:
+	var filler := Node.new()
+	layer.add_child(filler)
+	for index in 200: filler.add_child(Node.new())
+	var custom := Button.new()
+	custom.name = "Custom"
+	custom.position = Vector2(100, 200)
+	custom.size = Vector2(80, 40)
+	layer.add_child(custom)
+	for caption in ["Build", "12 cr"]:
+		var label := Label.new()
+		label.text = caption
+		custom.add_child(label)
+	var hidden := Label.new()
+	hidden.text = "Secret"
+	hidden.hide()
+	custom.add_child(hidden)
+	var inner := Button.new()
+	inner.text = "Inner"
+	inner.position = Vector2(60, 0)
+	inner.size = Vector2(20, 20)
+	custom.add_child(inner)
+	var hits := [0, 0]
+	custom.pressed.connect(func() -> void: hits[0] += 1)
+	inner.pressed.connect(func() -> void: hits[1] += 1)
+	await frames(2)
+	var clicked := await ask("click_button_by_text", {"text": "Build"})
+	check("a button is found by its Label child, past the first page", clicked.get("clicked") == true and hits == [1, 0], [clicked, hits])
+	clicked = await ask("click_button_by_text", {"text": "Build 12 cr"})
+	check("the captions of a button can be given together", hits == [2, 0], [clicked, hits])
+	clicked = await ask("click_button_by_text", {"text": "Inner"})
+	check("a nested button keeps its own caption", hits == [2, 1], [clicked, hits])
+	clicked = await ask("click_button_by_text", {"text": "Secret"})
+	check("a hidden caption is not clickable", clicked.has("__error__") and hits == [2, 1], [clicked, hits])
+	clicked = await ask("click_button_by_text", {"text": ""})
+	check("an empty caption is refused", clicked.has("__error__") and hits == [2, 1], [clicked, hits])
+	var found := await ask("find_ui_elements", {"text": "build", "max_nodes": 128})
+	while found.elements.is_empty() and found.next_cursor != null:
+		found = await ask("find_ui_elements", {"text": "build", "max_nodes": 128, "cursor": found.next_cursor})
+	var labels: Array = [] if found.elements.is_empty() else found.elements[0].get("labels", [])
+	check("find_ui_elements lists the captions of a button", labels == ["Build", "12 cr"], found)
+	var translation := Translation.new()
+	translation.locale = "fr"
+	translation.add_message("Build", "Construire")
+	TranslationServer.add_translation(translation)
+	var locale := TranslationServer.get_locale()
+	TranslationServer.set_locale("fr")
+	await frames(2)
+	clicked = await ask("click_button_by_text", {"text": "Construire"})
+	check("the text shown on screen matches after translation", hits[0] == 3, [clicked, hits])
+	TranslationServer.set_locale(locale)
+	TranslationServer.remove_translation(translation)
+	custom.free()
+	filler.free()
+	check("the first button is untouched", is_instance_valid(button) and button.is_visible_in_tree(), button)
 
 
 func _player_event(event: InputEvent) -> void:

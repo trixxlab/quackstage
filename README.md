@@ -309,8 +309,9 @@ Property writes convert JSON to the property type and read the result back. A va
 is refused, and a value the node changed or rejected comes with a `warning`.
 
 `simulate_sequence` holds each event until the game has seen it; `delay_ms` or `delay_frames` on an
-event waits before sending it. `wait_for_node` waits up to `timeout_ms`. `click_button_by_text` uses
-the real pointer, so a covered button is an error that names what covers it.
+event waits before sending it. `wait_for_node` waits up to `timeout_ms`. `click_button_by_text` searches
+the whole scene for the caption a player reads: the button's own text or its Label children, translated
+or not. It uses the real pointer, so a covered button is an error that names what covers it.
 
 ### Main-thread work budgets
 

@@ -42,6 +42,8 @@ const MAX_INPUT_DELAY_FRAMES := 900
 const INPUT_STEP_TIMEOUT_MS := 250
 const DEFAULT_WAIT_MS := 5000
 const MAX_WAIT_MS := 30000
+const BUTTON_SEARCH_MS := 5000
+const MAX_CAPTION_NODES := 48
 const MAX_MONITOR_SAMPLES := 2000
 const LOG_INTERVAL_MS := 100
 const DirectorProbe = preload("res://addons/dcc_mcp_godot/director_probe.gd")
@@ -1941,8 +1943,10 @@ func _find_ui_elements(params: Dictionary) -> Dictionary:
 		if node == null: return _error("Runtime UI cursor no longer identifies a node")
 		if node is Control and node.is_visible_in_tree():
 			var text := str(node.get("text")) if _has_property(node, "text") else ""
-			if text_query.is_empty() or text_query in text.to_lower():
+			var captions := _button_captions(node) if node is BaseButton else PackedStringArray()
+			if text_query.is_empty() or _shows_text(node, text, captions, text_query):
 				var element := {"path": str(node.get_path()), "type": node.get_class(), "text": text, "position": _json_value(node.global_position), "size": _json_value(node.size)}
+				if not captions.is_empty(): element["labels"] = Array(captions)
 				# `position` is in canvas units. The mouse actions use window
 				# pixels, which differ as soon as the window is stretched.
 				var target := _click_target(node)
@@ -1969,25 +1973,72 @@ func _find_ui_elements(params: Dictionary) -> Dictionary:
 	}
 
 
+# Many games draw a button's caption with Label children instead of its own
+# `text`. Collect those captions, but not the ones of a nested button.
+func _button_captions(button: BaseButton) -> PackedStringArray:
+	var captions := PackedStringArray()
+	var pending: Array[Node] = [button]
+	var visited := 0
+	while not pending.is_empty() and visited < MAX_CAPTION_NODES:
+		var node: Node = pending.pop_front()
+		visited += 1
+		if node != button and (node is BaseButton or (node is CanvasItem and not node.visible)): continue
+		if node is Label or node is RichTextLabel:
+			var caption: String = node.get_parsed_text() if node is RichTextLabel else node.text
+			if not caption.strip_edges().is_empty(): captions.append(caption)
+		pending.append_array(node.get_children())
+	return captions
+
+
+# Every way a player could read this control: its text, its captions one by one
+# or together, each as written in the scene and as translated on screen.
+func _readable_texts(node: Node, text: String, captions: PackedStringArray) -> PackedStringArray:
+	var texts := PackedStringArray()
+	var translated := PackedStringArray()
+	for caption in captions: translated.append(node.atr(caption))
+	for item: String in [text, node.atr(text), " ".join(captions), " ".join(translated)]:
+		if not item.is_empty() and item not in texts: texts.append(item)
+	for item: String in captions + translated:
+		if item not in texts: texts.append(item)
+	return texts
+
+
+func _shows_text(node: Node, text: String, captions: PackedStringArray, query: String) -> bool:
+	for item in _readable_texts(node, text, captions):
+		if query in item.to_lower(): return true
+	return false
+
+
 # Click the way a player does: move the pointer over the button, check that the
 # button is what lies under it, press, release, and confirm that it reacted.
+# Every page of the scene is searched, one per frame.
 func _click_button_by_text(params: Dictionary) -> Dictionary:
-	var found := _find_ui_elements(params)
-	if found.has("__error__"): return found
 	if _playing_input: return _error("Another input sequence is playing")
+	var wanted := str(params.get("text", ""))
+	if wanted.is_empty(): return _error("text must not be empty")
+	var page := params.duplicate()
+	var started := Time.get_ticks_msec()
 	var blocked := ""
-	for item in found.elements:
-		var button := get_node_or_null(NodePath(item.path)) as BaseButton
-		if button == null or item.text != str(params.get("text", "")) or button.disabled: continue
-		_playing_input = true
-		var problem: String = await _press_button(button, item)
-		_playing_input = false
-		if problem.is_empty(): return {"clicked": true, "path": item.path, "text": item.text, "position": item.click_position}
-		if blocked.is_empty(): blocked = problem
-	if not blocked.is_empty(): return _error(blocked)
-	if found.next_cursor != null:
-		return _error("Visible enabled button text was not found in this page; retry click_button_by_text with cursor=%s" % found.next_cursor)
-	return _error("Visible enabled button text was not found")
+	while true:
+		var found := _find_ui_elements(page)
+		if found.has("__error__"): return found
+		for item in found.elements:
+			var button := get_node_or_null(NodePath(item.path)) as BaseButton
+			if button == null or button.disabled: continue
+			var captions := PackedStringArray(item.get("labels", []))
+			if wanted not in _readable_texts(button, item.text, captions): continue
+			_playing_input = true
+			var problem: String = await _press_button(button, item)
+			_playing_input = false
+			if problem.is_empty(): return {"clicked": true, "path": item.path, "text": wanted, "position": item.click_position}
+			if blocked.is_empty(): blocked = problem
+		if found.next_cursor == null: break
+		page["cursor"] = found.next_cursor
+		if Time.get_ticks_msec() - started > BUTTON_SEARCH_MS:
+			if not blocked.is_empty(): return _error(blocked)
+			return _error("Visible enabled button text was not found yet; retry click_button_by_text with cursor=%s" % found.next_cursor)
+		await get_tree().process_frame
+	return _error(blocked if not blocked.is_empty() else "Visible enabled button text was not found")
 
 
 # Return an empty string on success, otherwise why a player could not click it.
