@@ -96,8 +96,8 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: monitor_properties
-    description: "Sample runtime node properties over several frames. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"path":{"type":"string","pattern":"^res://","maxLength":500},"property":{"type":"string","maxLength":500},"properties":{"type":"array","items":{"type":"string","maxLength":500}},"value":{},"method":{"type":"string","maxLength":500},"arguments":{"type":"array","maxItems":8},"targets":{"type":"array","items":{"type":"object"},"maxItems":500},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"text":{"type":"string","maxLength":500},"target":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"radius":{"type":"number","minimum":0},"equals":{"type":"object"},"cursor":{"type":"string","maxLength":500},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"start_index":{"type":"integer","minimum":0,"maximum":10000},"max_nodes":{"type":"integer","minimum":1,"maximum":128},"max_properties":{"type":"integer","minimum":1,"maximum":128}},"additionalProperties":true}
+    description: "Sample node properties over frames. Parameters are validated again by the Godot host."
+    input_schema: {"type":"object","properties":{"targets":{"type":"array","minItems":1,"maxItems":500,"items":{"type":"object","required":["node_path","property"],"properties":{"node_path":{"type":"string","maxLength":500},"property":{"type":"string","maxLength":500}}}},"frames":{"type":"integer","minimum":1,"maximum":120,"default":1},"interval_frames":{"type":"integer","minimum":1,"maximum":60,"default":1}},"additionalProperties":false,"required":["targets"]}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -108,8 +108,8 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: start_recording
-    description: "Start recording injected input events. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"path":{"type":"string","pattern":"^res://","maxLength":500},"property":{"type":"string","maxLength":500},"properties":{"type":"array","items":{"type":"string","maxLength":500}},"value":{},"method":{"type":"string","maxLength":500},"arguments":{"type":"array","maxItems":8},"targets":{"type":"array","items":{"type":"object"},"maxItems":500},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"text":{"type":"string","maxLength":500},"target":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"radius":{"type":"number","minimum":0},"equals":{"type":"object"},"cursor":{"type":"string","maxLength":500},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"start_index":{"type":"integer","minimum":0,"maximum":10000},"max_nodes":{"type":"integer","minimum":1,"maximum":128},"max_properties":{"type":"integer","minimum":1,"maximum":128}},"additionalProperties":true}
+    description: "Record the input the game receives from now on. Parameters are validated again by the Godot host."
+    input_schema: {"type":"object","properties":{"source":{"type":"string","enum":["all","tools"],"default":"all","description":"all includes the player's own input; tools keeps only yours."}},"additionalProperties":false}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -120,8 +120,8 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: stop_recording
-    description: "Stop recording and return recorded input events. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"path":{"type":"string","pattern":"^res://","maxLength":500},"property":{"type":"string","maxLength":500},"properties":{"type":"array","items":{"type":"string","maxLength":500}},"value":{},"method":{"type":"string","maxLength":500},"arguments":{"type":"array","maxItems":8},"targets":{"type":"array","items":{"type":"object"},"maxItems":500},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"text":{"type":"string","maxLength":500},"target":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"radius":{"type":"number","minimum":0},"equals":{"type":"object"},"cursor":{"type":"string","maxLength":500},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"start_index":{"type":"integer","minimum":0,"maximum":10000},"max_nodes":{"type":"integer","minimum":1,"maximum":128},"max_properties":{"type":"integer","minimum":1,"maximum":128}},"additionalProperties":true}
+    description: "Stop recording and return the events. Parameters are validated again by the Godot host."
+    input_schema: {"type":"object","properties":{},"additionalProperties":false}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -132,8 +132,8 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: replay_recording
-    description: "Replay previously recorded input events. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"path":{"type":"string","pattern":"^res://","maxLength":500},"property":{"type":"string","maxLength":500},"properties":{"type":"array","items":{"type":"string","maxLength":500}},"value":{},"method":{"type":"string","maxLength":500},"arguments":{"type":"array","maxItems":8},"targets":{"type":"array","items":{"type":"object"},"maxItems":500},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"text":{"type":"string","maxLength":500},"target":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"radius":{"type":"number","minimum":0},"equals":{"type":"object"},"cursor":{"type":"string","maxLength":500},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"start_index":{"type":"integer","minimum":0,"maximum":10000},"max_nodes":{"type":"integer","minimum":1,"maximum":128},"max_properties":{"type":"integer","minimum":1,"maximum":128}},"additionalProperties":true}
+    description: "Replay recorded input with its frame spacing. Parameters are validated again by the Godot host."
+    input_schema: {"type":"object","properties":{"events":{"type":"array","items":{"type":"object"},"maxItems":2000,"description":"Omit to replay the last recording kept by the game."}},"additionalProperties":false}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -180,8 +180,8 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: find_ui_elements
-    description: "Find visible runtime Control nodes in one bounded traversal page. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"path":{"type":"string","pattern":"^res://","maxLength":500},"property":{"type":"string","maxLength":500},"properties":{"type":"array","items":{"type":"string","maxLength":500}},"value":{},"method":{"type":"string","maxLength":500},"arguments":{"type":"array","maxItems":8},"targets":{"type":"array","items":{"type":"object"},"maxItems":500},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"text":{"type":"string","maxLength":500},"target":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"radius":{"type":"number","minimum":0},"equals":{"type":"object"},"cursor":{"type":"string","maxLength":500},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"start_index":{"type":"integer","minimum":0,"maximum":10000},"max_nodes":{"type":"integer","minimum":1,"maximum":128},"max_properties":{"type":"integer","minimum":1,"maximum":128}},"additionalProperties":true}
+    description: "Find visible Control nodes and where to click them, one bounded page. Parameters are validated again by the Godot host."
+    input_schema: {"type":"object","properties":{"text":{"type":"string","maxLength":500},"cursor":{"type":"string","maxLength":500},"max_nodes":{"type":"integer","minimum":1,"maximum":128},"budget_ms":{"type":"integer","minimum":1,"maximum":50}},"additionalProperties":false}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -192,8 +192,8 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: click_button_by_text
-    description: "Activate a visible runtime button by text. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"path":{"type":"string","pattern":"^res://","maxLength":500},"property":{"type":"string","maxLength":500},"properties":{"type":"array","items":{"type":"string","maxLength":500}},"value":{},"method":{"type":"string","maxLength":500},"arguments":{"type":"array","maxItems":8},"targets":{"type":"array","items":{"type":"object"},"maxItems":500},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"text":{"type":"string","maxLength":500},"target":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"radius":{"type":"number","minimum":0},"equals":{"type":"object"},"cursor":{"type":"string","maxLength":500},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"start_index":{"type":"integer","minimum":0,"maximum":10000},"max_nodes":{"type":"integer","minimum":1,"maximum":128},"max_properties":{"type":"integer","minimum":1,"maximum":128}},"additionalProperties":true}
+    description: "Click a button if a player could. Parameters are validated again by the Godot host."
+    input_schema: {"type":"object","properties":{"text":{"type":"string","maxLength":500},"cursor":{"type":"string","maxLength":500},"max_nodes":{"type":"integer","minimum":1,"maximum":128},"budget_ms":{"type":"integer","minimum":1,"maximum":50}},"additionalProperties":false,"required":["text"]}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -204,14 +204,14 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: wait_for_node
-    description: "Check whether a runtime node exists. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"path":{"type":"string","pattern":"^res://","maxLength":500},"property":{"type":"string","maxLength":500},"properties":{"type":"array","items":{"type":"string","maxLength":500}},"value":{},"method":{"type":"string","maxLength":500},"arguments":{"type":"array","maxItems":8},"targets":{"type":"array","items":{"type":"object"},"maxItems":500},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"text":{"type":"string","maxLength":500},"target":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"radius":{"type":"number","minimum":0},"equals":{"type":"object"},"cursor":{"type":"string","maxLength":500},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"start_index":{"type":"integer","minimum":0,"maximum":10000},"max_nodes":{"type":"integer","minimum":1,"maximum":128},"max_properties":{"type":"integer","minimum":1,"maximum":128}},"additionalProperties":true}
+    description: "Wait for a runtime node, up to a timeout. Parameters are validated again by the Godot host."
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"timeout_ms":{"type":"integer","minimum":0,"maximum":30000,"default":5000}},"additionalProperties":false,"required":["node_path"]}
     output_schema: {type: object}
     read_only: true
     destructive: false
     idempotent: true
     execution: sync
-    affinity: main
+    affinity: any
     enforce_thread_affinity: true
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py

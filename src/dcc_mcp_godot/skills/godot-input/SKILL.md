@@ -1,7 +1,7 @@
 ---
 name: godot-input
 description: >-
-  Domain skill — Send a keyboard event to the running game. Send a mouse button event to the running game. Send mouse motion to the running game. Press or release a Godot input action in the running game. Queue a sequence of runtime input events. List editor InputMap or explicitly selected project input actions. Update an editor input action, or explicitly persist one project binding.
+  Domain skill — Send a keyboard event to the running game. Send a mouse button event to the running game. Send mouse motion to the running game. Press or release a Godot input action in the running game. Play input events in order, each held until the game has seen it. List editor InputMap or explicitly selected project input actions. Update an editor input action, or explicitly persist one project binding.
 license: MIT
 compatibility: "Godot 4.4+; dcc-mcp-core 0.19+"
 allowed-tools: "python"

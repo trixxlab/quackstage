@@ -221,7 +221,7 @@ The original `godot-project`, `godot-scene`, and `godot-roguelike` skills remain
 
 ## Capability skills
 
-The adapter groups 172 fine-grained tools into 24 independently loadable domains:
+The adapter groups 179 fine-grained tools into 25 independently loadable domains:
 
 | Domains | Tools |
 | --- | ---: |
@@ -232,6 +232,7 @@ The adapter groups 172 fine-grained tools into 24 independently loadable domains
 | TileMap, Theme/UI, shader, resource | 25 |
 | VFX | 5 |
 | Batch/refactor, analysis, testing/QA, profiling, export | 23 |
+| Labo: hidden games, cause of a bug, comparison, variants | 7 |
 
 Runtime tools use the official `EditorDebuggerPlugin` and `EngineDebugger` channel, so input
 events and game-node operations run in the game process rather than the editor process. Enabling
@@ -280,6 +281,36 @@ request-digest authorization handshake; a timeout that wins before authorization
 terminal fence, so a delayed WebSocket commit is rejected before reaching the runtime.
 Read [Typed playtest actions](docs/playtest-actions.md) before enabling this path. This foundation
 does not provide episodes, rewards, trajectories, NPC control, an RL trainer, or another recorder.
+
+### Director Studio: watch, approve, stop, go back
+
+**DCC Buddy → Open Director Studio** shows every request of the AI in the editor. Risky actions
+(delete, project settings, running code…) wait for your click, **Stop the AI** refuses everything until
+you resume, and checkpoints bring the project files back to an earlier moment. Headless and unattended
+editors never wait; `DCC_MCP_GODOT_STUDIO_MODE=free` does the same in a normal one. See
+[Director Studio](docs/director-studio.md).
+
+### The Labo: which change broke the game?
+
+The adapter can play your game out of sight, much faster than real time, without touching the project or
+your saves. **What broke it?** plays the older checkpoints, isolates the guilty lines and checks that the
+present project works without them. **Domino effect** plays the same game on two versions and lists what
+differs, in order. The AI can also rank variants of a setting, and an optional guard plays after each of
+its changes. See [The Labo](docs/labo.md).
+
+### Errors, waiting and real input
+
+With Godot 4.5+, `get_editor_errors` returns what Godot logged in the editor and in the running game:
+message, file, line and call stack. Pass `next_since` back as `since` to read only what is new. When
+a script error stops the game in the debugger, the calls that were waiting for it fail at once with
+that error. The stopped game can still be inspected.
+
+Property writes convert JSON to the property type and read the result back. A value that does not fit
+is refused, and a value the node changed or rejected comes with a `warning`.
+
+`simulate_sequence` holds each event until the game has seen it; `delay_ms` or `delay_frames` on an
+event waits before sending it. `wait_for_node` waits up to `timeout_ms`. `click_button_by_text` uses
+the real pointer, so a covered button is an error that names what covers it.
 
 ### Main-thread work budgets
 

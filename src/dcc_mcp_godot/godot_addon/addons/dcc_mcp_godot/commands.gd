@@ -202,14 +202,9 @@ func _set_property(params: Dictionary) -> Dictionary:
 	var property_name := str(params.get("property", ""))
 	if not _has_property(node, property_name):
 		return _error("Property not found on node: %s" % property_name)
-	var previous = node.get(property_name)
-	var value = params.get("value")
-	var undo := _plugin.get_undo_redo()
-	undo.create_action("DCC Buddy: Set %s" % property_name)
-	undo.add_do_property(node, property_name, value)
-	undo.add_undo_property(node, property_name, previous)
-	undo.commit_action()
-	return {"updated": true, "node_path": node_path, "property": property_name, "value": value}
+	var result: Dictionary = _capabilities.execute("update_property", params)
+	if result.has("node_path"): result["node_path"] = node_path
+	return result
 
 
 func _has_property(node: Object, property_name: String) -> bool:

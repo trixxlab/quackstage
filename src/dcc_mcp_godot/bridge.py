@@ -572,6 +572,17 @@ class GodotDccBridge(DccBridge):
         if generation is None:
             generation = self._auth_generation_snapshot()
         await super()._handle_hello(message, ws)
+        # An editor with Director Studio may hold a request until the user approves
+        # it. It has to give up before this side does, or the action could run
+        # after the caller left.
+        if message.get("wants_limits") is True:
+            await self._send_bounded(
+                json.dumps(
+                    {"type": "bridge_limits", "request_timeout_s": float(self._timeout)},
+                    separators=(",", ":"),
+                ),
+                ws,
+            )
         with self._auth_lock:
             stale = self._auth_generation != generation
             if not stale:

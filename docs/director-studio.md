@@ -1,0 +1,85 @@
+# Director Studio
+
+Director Studio is a panel in the Godot editor. It shows what the AI does, asks you before a risky
+action, stops the AI in one click and brings the project back to an earlier moment. It is in English,
+or in French when the editor is.
+
+Open it with **DCC Buddy → Open Director Studio**. It also opens by itself when the AI needs an answer.
+With Godot 4.6+ it is a dock you can move or float; before that it is a bottom panel.
+
+## Activity
+
+Each request of the AI is one line: what it does, on what, before → after, and the result. The colour
+gives its level:
+
+| Colour | Level | Examples |
+| --- | --- | --- |
+| Grey | reads the project | scene tree, errors, screenshots |
+| Blue | acts in the running game | keys, clicks, runtime properties |
+| Yellow | changes the project | add a node, edit a script, save |
+| Red | risky | delete, project settings, many files at once, run code |
+
+A batch takes the level of its riskiest step. A tool that Director Studio does not know is risky.
+Select a line to read the full request, including the code it would run.
+
+## Approvals
+
+**Ask me** has three settings, kept per project:
+
+- **Never**: nothing waits.
+- **Before risky actions** (default): red lines wait for you.
+- **Before every change**: yellow lines wait too.
+
+The AI's call waits while the card is on screen, a little less than the bridge timeout. When the time
+is up, the AI gets an error saying that you have not answered, and the card stays: **Allow the next
+try** lets the identical request through once. **Always allow this tool** lasts until the editor
+closes and is never offered for tools that run code.
+
+| Code | Meaning for the AI |
+| --- | --- |
+| `-32010` | still waiting for you; nothing was done |
+| `-32011` | you refused |
+| `-32012` | you stopped the AI |
+| `-32013` | the checkpoint took too long, so the action was not started |
+
+Approvals protect you against mistakes. They are not a sandbox: code you allow can do anything you
+can do. Export jobs, project tests and C# builds run in the adapter, outside the editor, and are not
+held.
+
+## Stop
+
+**Stop the AI** refuses every request until you press **Resume**. Requests that were waiting are
+answered at once. In the running game, input sequences and replays end, and keys or buttons the AI
+was holding are released. A function that is already running in the editor finishes first.
+
+## Checkpoints
+
+A checkpoint is made when the AI starts changing the project, after a pause in its work, and before
+each risky action. **Save one now** makes one by hand. **Go back here…** lists the files that would be
+put back or removed, and asks before touching them. The present state is saved first, so you can come
+back from a return.
+
+- Going back concerns the whole project, your own changes included.
+- Open scenes are stored with their unsaved changes. Unsaved text in the script editor is not.
+- Files over 16 MB are not stored, unless the request names them (then up to 128 MB). The panel lists
+  the files it cannot bring back.
+- Hidden folders, folders with a `.gdignore`, links and this addon are left out.
+- A checkpoint adds 256 MB at most, smallest files first, so that scripts and scenes come before sounds
+  and models.
+- The last 40 checkpoints are kept in `res://.godot/dcc_mcp_godot/checkpoints`, 12 of them for the Labo. Deleting `.godot`
+  deletes them. They do not replace version control.
+
+Measured on Windows with an SSD and 5,000 small files plus 60 files of 2 MB: 3.4 s for the first
+checkpoint, 1.7 s for the next ones. On a real 765 MB game: 7 s, then 1 s. The editor stays usable
+meanwhile.
+
+## Labo
+
+The **Labo** tab plays the game out of sight to look for crashes, to find which change broke it or to
+compare two versions. See [The Labo](labo.md).
+
+## Automation
+
+A headless editor, or one started with `dcc-mcp-godot unattended`, has nobody to answer: nothing waits
+and no checkpoint is made. To choose the setting yourself, start the editor with
+`DCC_MCP_GODOT_STUDIO_MODE` set to `free`, `careful` or `strict`.

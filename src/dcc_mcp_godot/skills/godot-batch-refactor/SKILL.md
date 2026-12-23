@@ -1,7 +1,7 @@
 ---
 name: godot-batch-refactor
 description: >-
-  Domain skill — Find edited-scene nodes by class. Return scene signal connections. Set a property on matching edited-scene nodes. Run an ordered list of scene commands atomically and roll back every applied step when one fails. Supported commands are add_node, delete_node, duplicate_node, move_node, update_property and rename_node. Returns per-step results and the index and reason of the first failure. Only undo-backed editor commands are allowed; script, asset, project and runtime commands are not part of a batch. Search project text for a node path or name. Return dependencies for a scene resource. Update matching nodes across project scenes. Find project references to a script or resource. Detect circular PackedScene dependencies.
+  Domain skill — Find edited-scene nodes by class. Return scene signal connections. Set a property on matching edited-scene nodes. Run an ordered list of scene commands atomically and roll back every applied step when one fails. Supported commands are add_node, delete_node, duplicate_node, move_node, update_property and rename_node. Returns per-step results and the index and reason of the first failure. Only undo-backed editor commands are allowed; script, asset, project and runtime commands are not part of a batch. Search project text for a node path or name. Return dependencies for a scene resource. Update matching nodes across project scenes, keeping inheritance and instances.  Find project references to a script or resource. Detect circular PackedScene dependencies.
 license: MIT
 compatibility: "Godot 4.4+; dcc-mcp-core 0.19+"
 allowed-tools: "python"

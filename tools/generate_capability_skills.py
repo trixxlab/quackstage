@@ -97,7 +97,7 @@ CATEGORIES = {
         ("delete_node", "Delete a node with undo support."),
         ("duplicate_node", "Duplicate a node and its owned children."),
         ("move_node", "Reparent a node while preserving ownership."),
-        ("update_property", "Set an existing node property."),
+        ("update_property", "Set a node property and return the value the node kept."),
         ("get_node_properties", "Return stored and editable node properties."),
         ("add_resource", "Create and assign a Resource to a node property."),
         (
@@ -144,7 +144,11 @@ CATEGORIES = {
         ),
     ],
     "editor": [
-        ("get_editor_errors", "Return errors captured by the DCC-MCP editor plugin."),
+        (
+            "get_editor_errors",
+            "Return errors and warnings from the editor and the running game, with file, "
+            "line and call stack.",
+        ),
         ("get_editor_screenshot", "Capture the selected editor viewport to a PNG."),
         (
             "capture_target_screenshot",
@@ -166,11 +170,11 @@ CATEGORIES = {
             "execute_editor_script",
             "Run one @tool method with an observational budget and optional caller-driven chunks.",
         ),
-        ("clear_output", "Clear errors captured by the DCC-MCP editor plugin."),
+        ("clear_output", "Forget the captured editor and game messages."),
         ("get_signals", "Return node signals and their connections."),
         ("reload_plugin", "Reload the DCC-MCP editor plugin."),
         ("reload_project", "Rescan project files and reload changed scripts."),
-        ("get_output_log", "Return recent DCC-MCP editor and runtime messages."),
+        ("get_output_log", "Return recent editor and game messages, prints included."),
         ("get_editor_selection", "Return the current editor scene-tree selection."),
         ("set_editor_selection", "Set the editor selection by node paths."),
     ],
@@ -179,7 +183,7 @@ CATEGORIES = {
         ("simulate_mouse_click", "Send a mouse button event to the running game."),
         ("simulate_mouse_move", "Send mouse motion to the running game."),
         ("simulate_action", "Press or release a Godot input action in the running game."),
-        ("simulate_sequence", "Queue a sequence of runtime input events."),
+        ("simulate_sequence", "Play input events in order, each held until the game has seen it."),
         ("get_input_actions", "List editor InputMap or explicitly selected project input actions."),
         (
             "set_input_action",
@@ -208,16 +212,19 @@ CATEGORIES = {
             "cancel_capture_frames",
             "Cancel active frame capture.",
         ),
-        ("monitor_properties", "Sample runtime node properties over several frames."),
-        ("start_recording", "Start recording injected input events."),
-        ("stop_recording", "Stop recording and return recorded input events."),
-        ("replay_recording", "Replay previously recorded input events."),
+        ("monitor_properties", "Sample node properties over frames."),
+        ("start_recording", "Record the input the game receives from now on."),
+        ("stop_recording", "Stop recording and return the events."),
+        ("replay_recording", "Replay recorded input with its frame spacing."),
         ("find_nodes_by_script", "Find runtime nodes using a script path."),
         ("get_autoload", "Read a runtime autoload node."),
         ("batch_get_properties", "Read several runtime node properties."),
-        ("find_ui_elements", "Find visible runtime Control nodes in one bounded traversal page."),
-        ("click_button_by_text", "Activate a visible runtime button by text."),
-        ("wait_for_node", "Check whether a runtime node exists."),
+        (
+            "find_ui_elements",
+            "Find visible Control nodes and where to click them, one bounded page.",
+        ),
+        ("click_button_by_text", "Click a button if a player could."),
+        ("wait_for_node", "Wait for a runtime node, up to a timeout."),
         ("find_nearby_nodes", "Find runtime 2D or 3D nodes near a position."),
         ("navigate_to", "Set a NavigationAgent target position."),
         ("move_to", "Move a runtime Node2D or Node3D toward a target."),
@@ -242,7 +249,7 @@ CATEGORIES = {
     ],
     "scene-3d": [
         ("add_mesh_instance", "Add a primitive MeshInstance3D."),
-        ("setup_camera_3d", "Add or configure a Camera3D."),
+        ("setup_camera_3d", "Add a Camera3D, or configure the one at node_path."),
         ("setup_lighting", "Add or configure a 3D light."),
         ("setup_environment", "Add or configure a WorldEnvironment."),
         ("add_gridmap", "Add and configure a GridMap."),
@@ -394,7 +401,10 @@ CATEGORIES = {
         ),
         ("find_node_references", "Search project text for a node path or name."),
         ("get_scene_dependencies", "Return dependencies for a scene resource."),
-        ("cross_scene_set_property", "Update matching nodes across project scenes."),
+        (
+            "cross_scene_set_property",
+            "Update matching nodes across project scenes, keeping inheritance and instances. ",
+        ),
         ("find_script_references", "Find project references to a script or resource."),
         ("detect_circular_dependencies", "Detect circular PackedScene dependencies."),
     ],
@@ -421,6 +431,21 @@ CATEGORIES = {
             "Discover and run res://tests/test_*.gd GDScript suites in the open editor "
             "and return structured per-suite and per-test results.",
         ),
+    ],
+    "lab": [
+        (
+            "lab_play",
+            "Play the game out of sight, much faster than real time, and check that it holds.",
+        ),
+        ("lab_find_cause", "Find which change broke the game, down to the lines."),
+        ("lab_compare", "Play the same game on two versions and list what differs, in order."),
+        (
+            "lab_try_variants",
+            "Play several settings or edits without changing the project, and rank them.",
+        ),
+        ("lab_result", "Wait for a running experiment, or read the last one."),
+        ("lab_cancel", "Stop the running experiment."),
+        ("list_checkpoints", "List the saved states of the project files, newest first."),
     ],
     "profiling": [
         ("get_performance_monitors", "Return runtime Performance monitor values."),
@@ -502,6 +527,7 @@ DESTRUCTIVE = {
 # Actions whose names use a domain prefix before `get_` still describe a
 # read-only operation. Publish them as read-only in the manifest too.
 READ_ONLY_EXACT = {
+    "lab_result",
     "csg_get_info",
     "gridmap_get_cell",
     "gridmap_get_used_cells",
@@ -550,6 +576,331 @@ VFX_PROPERTIES = {
         "tint": VFX_TINT,
         "auto_cast": {"type": "boolean", "default": True},
     },
+}
+
+PROPERTY_VALUE = {
+    "description": (
+        "Converted to the property type. Vectors, rects and colors take number lists; colors "
+        "also take #rrggbb or a name; enums also take the option name; resources take a res:// "
+        "path. A value that does not fit is refused."
+    )
+}
+TIMED_EVENTS = {
+    "type": "array",
+    "items": {"type": "object"},
+    "maxItems": 100,
+    "description": (
+        "Events with type action, key, mouse_click or mouse_move and the parameters of the "
+        "matching simulate tool. Optional delay_ms or delay_frames waits before that event: "
+        "set it on a release to hold the press."
+    ),
+}
+PAGE = {
+    "cursor": STRING,
+    "max_nodes": {"type": "integer", "minimum": 1, "maximum": 128},
+    "budget_ms": {"type": "integer", "minimum": 1, "maximum": 50},
+}
+MESSAGE_FILTER = {
+    "source": {
+        "type": "string",
+        "enum": ["all", "editor", "game", "adapter"],
+        "default": "all",
+    },
+    "since": {
+        "type": "integer",
+        "minimum": 0,
+        "description": "Return only messages after this id: the next_since of an earlier call.",
+    },
+    "limit": {"type": "integer", "minimum": 1, "maximum": 200, "default": 50},
+}
+# Tools whose host handler reads exactly these parameters. A closed schema tells
+# the caller about a misspelled one instead of dropping it.
+LAB_SUBJECT = {
+    "node": {
+        **NODE_PATH,
+        "description": '"." is the root of the played scene, "/root/Name" an autoload.',
+    },
+    "property": {**STRING, "description": 'May name a part: "position:x".'},
+}
+LAB_CHANGES = {
+    "type": "array",
+    "maxItems": 20,
+    "items": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["node", "property", "value"],
+        "properties": {**LAB_SUBJECT, "value": VALUE},
+    },
+    "description": "Values given to nodes when the scene starts.",
+}
+LAB_SCENARIO = {
+    "scene": {**PATH, "description": "Scene to play. Default: the main scene."},
+    "seconds": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 120,
+        "description": "Game time, not waiting time. Default 20, or 10 for lab_compare.",
+    },
+    "games": {
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 16,
+        "default": 4,
+        "description": "Number of games, with the seeds 1, 2, 3…",
+    },
+    "seeds": {
+        "type": "array",
+        "minItems": 1,
+        "maxItems": 16,
+        "items": {"type": "integer"},
+        "description": "Seeds to play instead of `games`.",
+    },
+    "events": {
+        "type": "array",
+        "maxItems": 1000,
+        "description": (
+            "Inputs of the player. Without them, a bot presses the project's input actions. "
+            "An empty list plays without touching anything."
+        ),
+        "items": {
+            "type": "object",
+            "required": ["type", "params"],
+            "properties": {
+                "type": {"type": "string", "enum": ["key", "mouse_click", "mouse_move", "action"]},
+                "params": {
+                    "type": "object",
+                    "description": (
+                        "key: keycode, physical_keycode; mouse_click: position, button; "
+                        "mouse_move: position; action: action. A press lasts until an event "
+                        "with pressed: false."
+                    ),
+                },
+                "time": {"type": "number", "minimum": 0, "description": "Seconds from the start."},
+                "frame": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Instead of time: 60 per second.",
+                },
+            },
+        },
+    },
+    "bot": {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {
+            "actions": {
+                "type": "array",
+                "items": STRING,
+                "description": "Input actions it may use.",
+            },
+            "mouse": {"type": "boolean", "description": "Whether it clicks at random places."},
+        },
+    },
+    "set": LAB_CHANGES,
+    "expect": {
+        "type": "array",
+        "maxItems": 20,
+        "description": "Rules the game must keep. Script errors fail a game without any rule.",
+        "items": {
+            "type": "object",
+            "additionalProperties": False,
+            "properties": {
+                **LAB_SUBJECT,
+                "group": {**STRING, "description": "Instead of node: counts the nodes of a group."},
+                "op": {
+                    "type": "string",
+                    "enum": ["==", "!=", ">", ">=", "<", "<=", "exists", "missing"],
+                },
+                "value": VALUE,
+                "when": {
+                    "type": "string",
+                    "enum": ["always", "once", "end"],
+                    "default": "always",
+                    "description": "At every frame, at least once, or at the end.",
+                },
+                "after": {
+                    "type": "number",
+                    "minimum": 0,
+                    "description": "Seconds before `always` applies.",
+                },
+            },
+        },
+    },
+    "allow_errors": {"type": "boolean", "default": False},
+    "may_quit": {"type": "boolean", "default": False, "description": "The game may close itself."},
+    "wait_s": {
+        "type": "number",
+        "minimum": 0,
+        "maximum": 45,
+        "default": 30,
+        "description": "Longer experiments answer `running`: read them with lab_result.",
+    },
+}
+LAB_MEASURE = {
+    "type": "object",
+    "description": "Values to report, by name: {node, property} or {group}, and `how`.",
+    "additionalProperties": {
+        "type": "object",
+        "additionalProperties": False,
+        "properties": {
+            **LAB_SUBJECT,
+            "group": STRING,
+            "how": {"type": "string", "enum": ["last", "max", "min"], "default": "last"},
+        },
+    },
+}
+LAB_SHRINK = {
+    "type": "boolean",
+    "default": True,
+    "description": "Look for the fewest inputs that still make the game fail.",
+}
+LAB_EDITS = {
+    "type": "array",
+    "items": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["path"],
+        "properties": {
+            "path": PATH,
+            "search": {"type": "string", "description": "Text that appears exactly once."},
+            "replace": {"type": "string"},
+            "source": {
+                "type": "string",
+                "description": "Whole file, instead of search and replace.",
+            },
+        },
+    },
+}
+LAB_PROPERTIES = {
+    "lab_play": ({**LAB_SCENARIO, "measure": LAB_MEASURE, "shrink": LAB_SHRINK}, []),
+    "lab_find_cause": ({**LAB_SCENARIO, "shrink": LAB_SHRINK}, []),
+    "lab_compare": (
+        {
+            **{key: value for key, value in LAB_SCENARIO.items() if key not in {"games", "expect"}},
+            "measure": LAB_MEASURE,
+            "checkpoint": {
+                **STRING,
+                "description": "Older version, from list_checkpoints. Default: the last change.",
+            },
+        },
+        [],
+    ),
+    "lab_try_variants": (
+        {
+            **LAB_SCENARIO,
+            "measure": LAB_MEASURE,
+            "variants": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 24,
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "properties": {"name": STRING, "set": LAB_CHANGES, "edits": LAB_EDITS},
+                },
+                "description": (
+                    "Each one has `set`, `edits` or both. The present version always plays too."
+                ),
+            },
+            "score": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["measure"],
+                "properties": {
+                    "measure": STRING,
+                    "goal": {"type": "string", "enum": ["max", "min", "near"]},
+                    "value": {"type": "number", "description": "Target of `near`."},
+                },
+            },
+        },
+        ["variants"],
+    ),
+    "lab_result": (
+        {
+            "job": {**STRING, "description": "Default: the last experiment, the guard's included."},
+            "wait_s": LAB_SCENARIO["wait_s"],
+        },
+        [],
+    ),
+    "lab_cancel": ({}, []),
+    "list_checkpoints": ({}, []),
+}
+
+TOOL_PROPERTIES = {
+    **LAB_PROPERTIES,
+    "get_editor_errors": (MESSAGE_FILTER, []),
+    "get_output_log": (MESSAGE_FILTER, []),
+    "clear_output": ({}, []),
+    "add_node": (
+        {
+            "type": {**STRING, "default": "Node2D"},
+            "name": STRING,
+            "parent_path": {**NODE_PATH, "default": "."},
+            "properties": {
+                "type": "object",
+                "description": "Initial node properties, for example position.",
+                "additionalProperties": PROPERTY_VALUE,
+            },
+        },
+        [],
+    ),
+    "update_property": (
+        {"node_path": NODE_PATH, "property": STRING, "value": PROPERTY_VALUE},
+        ["property", "value"],
+    ),
+    "cross_scene_set_property": (
+        {"type": {**STRING, "default": "Node"}, "property": STRING, "value": PROPERTY_VALUE},
+        ["property", "value"],
+    ),
+    "monitor_properties": (
+        {
+            "targets": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 500,
+                "items": {
+                    "type": "object",
+                    "required": ["node_path", "property"],
+                    "properties": {"node_path": NODE_PATH, "property": STRING},
+                },
+            },
+            "frames": {"type": "integer", "minimum": 1, "maximum": 120, "default": 1},
+            "interval_frames": {"type": "integer", "minimum": 1, "maximum": 60, "default": 1},
+        },
+        ["targets"],
+    ),
+    "start_recording": (
+        {
+            "source": {
+                "type": "string",
+                "enum": ["all", "tools"],
+                "default": "all",
+                "description": "all includes the player's own input; tools keeps only yours.",
+            }
+        },
+        [],
+    ),
+    "stop_recording": ({}, []),
+    "replay_recording": (
+        {
+            "events": {
+                "type": "array",
+                "items": {"type": "object"},
+                "maxItems": 2000,
+                "description": "Omit to replay the last recording kept by the game.",
+            }
+        },
+        [],
+    ),
+    "find_ui_elements": ({"text": STRING, **PAGE}, []),
+    "click_button_by_text": ({"text": STRING, **PAGE}, ["text"]),
+    "wait_for_node": (
+        {
+            "node_path": NODE_PATH,
+            "timeout_ms": {"type": "integer", "minimum": 0, "maximum": 30000, "default": 5000},
+        },
+        ["node_path"],
+    ),
 }
 
 IDENTITY = {
@@ -1018,6 +1369,7 @@ CATEGORY_PROPERTIES = {
         "frames": {"type": "integer", "minimum": 1, "maximum": 120},
         "suite": {"type": "string", "minLength": 1, "maxLength": 500},
     },
+    "lab": {},
     "profiling": {},
     "export": {
         "preset": STRING,
@@ -1287,6 +1639,10 @@ REMOTE_BRIDGE_ANY_AFFINITY = {
     ("runtime", "get_game_node_properties"),
     ("runtime", "get_game_scene_tree"),
     ("runtime", "get_runtime_status"),
+    # Waiting must not block the input that makes the node appear.
+    ("runtime", "wait_for_node"),
+    # An experiment plays for a while. The rest of the work must go on meanwhile.
+    *(("lab", name) for name in LAB_PROPERTIES),
 }
 
 
@@ -1298,7 +1654,21 @@ def _tool_yaml(category: str, name: str, description: str) -> str:
     )
     destructive = name in DESTRUCTIVE
     affinity = "any" if (category, name) in REMOTE_BRIDGE_ANY_AFFINITY else "main"
-    if name == "write_project_file":
+    if name in TOOL_PROPERTIES:
+        properties, required = TOOL_PROPERTIES[name]
+        schema = {"type": "object", "properties": properties, "additionalProperties": False}
+        if required:
+            schema["required"] = required
+        output_schema = "{type: object}"
+    elif name == "simulate_sequence":
+        schema = {
+            "type": "object",
+            "properties": {**CATEGORY_PROPERTIES[category], "events": TIMED_EVENTS},
+            "required": ["events"],
+            "additionalProperties": True,
+        }
+        output_schema = "{type: object}"
+    elif name == "write_project_file":
         # Content is mandatory: the host refuses a missing key so an omitted
         # argument can never silently truncate an existing file. An explicit
         # empty string remains a valid deliberate truncation.
@@ -1750,6 +2120,10 @@ def generate() -> None:
                 "checks native pixels, and registers undo only for a changed assignment. "
                 "Save the scene with `save_scene` for persistence. See `docs/ui-texture.md` "
                 "in the source repository for the full contract."
+                "\n\nProperty writes convert the value to the property type, then read it back. "
+                "`value` in the answer is what the node kept. A `warning` means the node changed "
+                "or refused the request, and `updated: false` means nothing changed. "
+                "`add_node` takes initial values under `properties` only."
             )
         if category == "runtime":
             runtime_guidance = (
@@ -1761,7 +2135,17 @@ def generate() -> None:
                 "it is not allowlisted and is never the typed action path. "
                 "Polling reads accept `budget_ms` (1-50, default 40). A response with "
                 "`budget_exceeded: true` is an incomplete page and must be resumed with its "
-                "opaque `next_cursor`; never treat it as a complete snapshot."
+                "opaque `next_cursor`; never treat it as a complete snapshot.\n\n"
+                "Node paths can be relative to the running scene (`Player`), include its name "
+                "(`Main/Player`) or be absolute (`/root/Main/Player`). When a script error stops "
+                "the game, waiting calls fail at once with the error and its line; the game can "
+                "still be read, and `get_editor_errors` has the call stack. "
+                "`find_ui_elements` returns `position` in canvas units and `click_position` in "
+                "window pixels: pass `click_position` to the mouse tools. "
+                "`click_button_by_text` moves and clicks the real pointer, so a button covered by "
+                "another control is reported, not activated. "
+                "Recordings include the player's own keyboard and mouse input; gamepad events are "
+                "only counted under `ignored`."
             )
         if category == "testing-qa":
             runtime_guidance = (
@@ -1834,6 +2218,50 @@ def generate() -> None:
                 "frames, and restores the original pan and zoom after both success and failure. "
                 "It needs a windowed host (headless rendering is refused). Targets must already "
                 "be in the open scene; runtime targets use the game screenshot path instead."
+                "\n\n`get_editor_errors` returns errors and warnings from the editor (`source: "
+                "editor`), the running game (`game`) and refused tool calls (`adapter`). Each has "
+                "a `level`, a `message` and a `count`; script errors add `file`, `line` and "
+                "`stack`. Check it after running a scene, and pass `next_since` back as `since` to "
+                "see only what is new. Godot's own log needs Godot 4.5+; `capture` says whether it "
+                "is active. `get_output_log` adds prints."
+                "\n\nThe user follows your work in Director Studio, a panel of the editor, and may "
+                "have to approve risky actions there. `waiting_for_user` means nothing was done "
+                "yet: tell them Godot is waiting, then send the same call again. After "
+                "`refused_by_user` or `stopped_by_user`, do not retry or reach the same result "
+                "another way: ask them. See `docs/director-studio.md`."
+            )
+        if category == "lab":
+            search_names += (
+                " crash bug regression bisect blame which change broke replay bot playtest "
+                "balance tuning difficulty compare versions side effects"
+            )
+            runtime_guidance = (
+                "\n\nThe Labo plays the game in hidden copies of Godot, several at a time and many "
+                "times faster than real time. It never writes to the project, and the player's "
+                "saves are out of its reach. Unsaved scenes are played as they are in the "
+                "editor. The same seed and inputs give the same game, unless the game calls "
+                "`randomize()`, reads the real clock or uses threads or the network."
+                "\n\n- After a change, call `lab_play`. It fails on script errors, crashes, "
+                "freezes and broken `expect` rules, and returns the fewest inputs that show the "
+                "problem."
+                "\n- When something broke, call `lab_find_cause` with the same arguments before "
+                "reading code. It plays the older checkpoints, isolates the guilty lines, and "
+                "checks that the present project works without them: `confirmed`. Fix the cause "
+                "it names; restoring a checkpoint is the user's decision."
+                "\n- To see what a change really does, call `lab_compare`. "
+                "`different_from_the_start` is the change itself and `consequences` what "
+                "follows from it, in order. Tell the user about consequences they did not ask "
+                "for."
+                "\n- To tune the game, call `lab_try_variants` with a `measure` and a `score`, "
+                "then apply the winner with the normal tools. A bot is not a player: present "
+                "the figures as what they are."
+                "\n\n`not_failing` means that this scenario does not show the bug: describe it as "
+                "an `expect` rule. `always_failing` means that it is older than every "
+                "checkpoint. One experiment runs at a time; a long one answers `running`, then "
+                "`lab_result` waits for it. The user can switch on the guard, which plays after "
+                "each burst of changes: `lab_result` without `job` also reads its verdict. "
+                "Rendering is off, so pixels, shaders and frame rates are not checked. Windows "
+                "and Linux only. See `docs/labo.md`."
             )
         if category == "testing-qa":
             search_names += " gut gdunit4 headless unit test suite junit failure assertion"

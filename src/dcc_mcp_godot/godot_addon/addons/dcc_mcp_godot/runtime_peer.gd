@@ -28,12 +28,33 @@ const FORBIDDEN_ACTION_SELECTOR_TERMS := [
 	"multiplayer", "peer", "rpc",
 ]
 
+const PropertyCodec = preload("res://addons/dcc_mcp_godot/property_codec.gd")
+const LogSupport = preload("res://addons/dcc_mcp_godot/log_support.gd")
+const InputRecorder = preload("res://addons/dcc_mcp_godot/input_recorder.gd")
+# These actions span several frames. Their answer is sent when they finish.
+const MULTI_FRAME_ACTIONS := [
+	"simulate_sequence", "replay_recording", "wait_for_node", "click_button_by_text",
+	"monitor_properties", "run_test_scenario",
+]
+const INPUT_TYPES := ["action", "key", "mouse_click", "mouse_move"]
+const MAX_INPUT_DELAY_MS := 30000
+const MAX_INPUT_DELAY_FRAMES := 900
+const INPUT_STEP_TIMEOUT_MS := 250
+const DEFAULT_WAIT_MS := 5000
+const MAX_WAIT_MS := 30000
+const MAX_MONITOR_SAMPLES := 2000
+const LOG_INTERVAL_MS := 100
 const DirectorProbe = preload("res://addons/dcc_mcp_godot/director_probe.gd")
 var _director: DirectorProbe
 const DirectorSession = preload("res://addons/dcc_mcp_godot/director_session.gd")
 var _director_session: DirectorSession
-var _recording := false
-var _recorded_events: Array[Dictionary] = []
+var _recorder := InputRecorder.new()
+var _playing_input := false
+# Inputs pressed by tools and not released yet. Stop releases them.
+var _held_inputs := {}
+var _stop_count := 0
+var _log = null
+var _log_sent_ms := 0
 var _last_test_report := {"status": "not_run", "assertions": []}
 var _debugger_registered := false
 var _typed_manifest: Dictionary = {}
@@ -51,11 +72,18 @@ func _ready() -> void:
 		_director = DirectorProbe.new()
 		_director_session = DirectorSession.new()
 	_ensure_typed_runtime_id()
+	# Keep answering, capturing and replaying while the game is paused: a pause
+	# menu is part of what gets tested.
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_process(true)
 	_register_debugger()
 
 
 func _exit_tree() -> void:
+	_send_log()
+	LogSupport.stop(_log)
+	_log = null
+	_recorder.stop()
 	if not _pending_capture_frames.is_empty():
 		_cleanup_screenshot_snapshots(_pending_capture_frames.snapshots)
 	_pending_capture_frames = {}
@@ -67,10 +95,7 @@ func _director_scene() -> int:
 
 
 func _director_emit(item: Dictionary) -> void:
-	if item.type == "mouse_click":
-		_simulate_mouse_click(item)
-	else:
-		_simulate_mouse_move(item)
+	_simulate_event(item)
 
 
 func _process(_delta: float) -> void:
@@ -84,6 +109,8 @@ func _process(_delta: float) -> void:
 		_director.advance(frame, scene, _director_emit)
 	_expire_typed_action_reservation()
 	_advance_capture_frames()
+	if _log != null and _log.has_entries() and Time.get_ticks_msec() - _log_sent_ms >= LOG_INTERVAL_MS:
+		_send_log()
 	if not _debugger_registered:
 		_register_debugger()
 
@@ -91,12 +118,28 @@ func _process(_delta: float) -> void:
 func _register_debugger() -> void:
 	if not EngineDebugger.is_active():
 		return
+	if _log == null: _log = LogSupport.start()
 	EngineDebugger.register_message_capture("dcc_mcp_godot", _capture)
 	EngineDebugger.send_message("dcc_mcp_godot:ready", [{"version": Engine.get_version_info().get("string", "unknown")}])
 	_debugger_registered = true
 
 
+func _send_log() -> void:
+	if _log == null or not EngineDebugger.is_active(): return
+	var captured: Dictionary = _log.drain()
+	_log_sent_ms = Time.get_ticks_msec()
+	EngineDebugger.send_message("dcc_mcp_godot:log", [captured.entries, captured.dropped])
+
+
 func _capture(message: String, data: Array) -> bool:
+	# The editor asks for the log when a script error has stopped the game, since
+	# no frame runs to send it.
+	if message == "flush_log":
+		_send_log()
+		return true
+	if message == "stop_tools":
+		_stop_tools()
+		return true
 	if message != "request" or data.is_empty() or not data[0] is Dictionary:
 		return false
 	var request: Dictionary = data[0]
@@ -110,9 +153,28 @@ func _capture(message: String, data: Array) -> bool:
 		var cancelled := _cancel_capture_frames()
 		_send_debugger_response(request.get("id"), cancelled)
 		return true
+	if action in MULTI_FRAME_ACTIONS:
+		_answer_when_done(request.get("id"), action, request.get("params", {}))
+		return true
 	var result := _execute(str(request.get("action", "")), request.get("params", {}))
 	_send_debugger_response(request.get("id"), result)
 	return true
+
+
+func _answer_when_done(request_id, action: String, params: Dictionary) -> void:
+	var result: Dictionary = await _execute_multi_frame(action, params)
+	_send_debugger_response(request_id, result)
+
+
+func _execute_multi_frame(action: String, params: Dictionary) -> Dictionary:
+	match action:
+		"simulate_sequence": return await _simulate_sequence(params)
+		"replay_recording": return await _replay_recording(params)
+		"wait_for_node": return await _wait_for_node(params)
+		"click_button_by_text": return await _click_button_by_text(params)
+		"monitor_properties": return await _monitor_properties(params)
+		"run_test_scenario": return await _run_test_scenario(params)
+	return _execute(action, params)
 
 
 func _send_debugger_response(request_id, result: Dictionary) -> void:
@@ -137,27 +199,21 @@ func _execute(action: String, params: Dictionary) -> Dictionary:
 		"get_game_screenshot": return _screenshot(params)
 		"capture_frames": return _error("capture_frames must be requested through the runtime debugger")
 		"cancel_capture_frames": return _error("cancel_capture_frames must be requested through the runtime debugger")
-		"monitor_properties": return _monitor_properties(params)
 		"simulate_key": return _simulate_key(params)
 		"simulate_mouse_click": return _simulate_mouse_click(params)
 		"simulate_mouse_move": return _simulate_mouse_move(params)
 		"simulate_action": return _simulate_action(params)
-		"simulate_sequence": return _simulate_sequence(params)
-		"start_recording": _recording = true; _recorded_events.clear(); return {"recording": true}
-		"stop_recording": _recording = false; return {"recording": false, "events": _recorded_events.duplicate(true), "count": _recorded_events.size()}
-		"replay_recording": return _replay_recording(params)
+		"start_recording": return _start_recording(params)
+		"stop_recording": return _stop_recording()
 		"find_nodes_by_script": return _find_nodes_by_script(params)
 		"get_autoload": return _get_autoload(params)
 		"batch_get_properties": return _batch_get_properties(params)
 		"find_ui_elements": return _find_ui_elements(params)
-		"click_button_by_text": return _click_button_by_text(params)
-		"wait_for_node": return _wait_for_node(params)
 		"find_nearby_nodes": return _find_nearby_nodes(params)
 		"navigate_to": return _navigate_to(params)
 		"move_to": return _move_to(params)
 		"assert_node_state": return _assert_node_state(params)
 		"assert_screen_text": return _assert_screen_text(params)
-		"run_test_scenario": return _run_test_scenario(params)
 		"run_stress_test": return _run_stress_test(params)
 		"get_test_report": return _last_test_report
 		"get_performance_monitors": return _get_performance_monitors()
@@ -278,9 +334,17 @@ func _snapshot(node: Node, depth: int) -> Dictionary:
 	return data
 
 
+# Accept an absolute path, a path relative to the current scene, or that path
+# prefixed with the scene name, as get_game_scene_tree and people write it.
 func _node(params: Dictionary) -> Node:
 	var path := str(params.get("node_path", params.get("path", "")))
-	if path.is_empty() or path == ".": return get_tree().current_scene
+	var scene := get_tree().current_scene
+	if path.is_empty() or path == ".": return scene
+	if not path.begins_with("/") and scene != null:
+		var node := scene.get_node_or_null(NodePath(path))
+		if node != null: return node
+		if path == str(scene.name): return scene
+		if path.begins_with(str(scene.name) + "/"): return scene.get_node_or_null(NodePath(path.trim_prefix(str(scene.name) + "/")))
 	return get_node_or_null(NodePath(path))
 
 
@@ -328,8 +392,23 @@ func _set_node_property(params: Dictionary) -> Dictionary:
 	if node == null: return _error("Runtime node not found")
 	var property_name := str(params.get("property", ""))
 	if not _has_property(node, property_name): return _error("Property not found: %s" % property_name)
-	node.set(property_name, _coerce_value(node.get(property_name), params.get("value")))
-	return {"updated": true, "node_path": str(node.get_path()), "property": property_name, "value": _json_value(node.get(property_name))}
+	if not params.has("value"): return _error("value is required")
+	var converted := PropertyCodec.convert_for(node, property_name, params.value, _resource_refusal)
+	if converted.has("error"): return _error(converted.error)
+	var previous = node.get(property_name)
+	var kept := PropertyCodec.assign(node, property_name, converted.value)
+	var result := {
+		"updated": kept.matched or not PropertyCodec.same(previous, kept.value),
+		"node_path": str(node.get_path()),
+		"property": property_name,
+		"value": _json_value(kept.value),
+	}
+	if kept.has("warning"): result["warning"] = kept.warning
+	return result
+
+
+func _resource_refusal(path: String) -> String:
+	return "Path must not traverse a symbolic link" if _path_has_symlink_runtime(path) else ""
 
 
 func _call_node_method(params: Dictionary) -> Dictionary:
@@ -1606,14 +1685,75 @@ func _cleanup_screenshot_snapshots(snapshots: Array[Dictionary]) -> void:
 
 
 func _monitor_properties(params: Dictionary) -> Dictionary:
-	var targets: Array = params.get("targets", [])
+	var targets: Array = params.get("targets", []).slice(0, MAX_RESULTS)
+	var frames := clampi(int(params.get("frames", 1)), 1, MAX_FRAMES)
+	var interval := clampi(int(params.get("interval_frames", 1)), 1, 60)
+	if targets.size() * frames > MAX_MONITOR_SAMPLES: return _error("targets x frames is limited to %d samples" % MAX_MONITOR_SAMPLES)
 	var samples: Array[Dictionary] = []
-	for target in targets.slice(0, MAX_RESULTS):
-		if not target is Dictionary: continue
-		var node := _node(target)
-		var property_name := str(target.get("property", ""))
-		if node != null and _has_property(node, property_name): samples.append({"node_path": str(node.get_path()), "property": property_name, "value": _json_value(node.get(property_name))})
-	return {"samples": samples, "frame": Engine.get_process_frames()}
+	var missing := {}
+	for index in frames:
+		if index > 0: await _wait_frames(interval)
+		for target in targets:
+			if not target is Dictionary: continue
+			var node := _node(target)
+			var property_name := str(target.get("property", ""))
+			if node == null or not _has_property(node, property_name):
+				missing["%s:%s" % [target.get("node_path", ""), property_name]] = true
+				continue
+			samples.append({"node_path": str(node.get_path()), "property": property_name, "value": _json_value(node.get(property_name)), "frame": Engine.get_process_frames()})
+	var result := {"samples": samples, "frame": Engine.get_process_frames()}
+	if not missing.is_empty(): result["missing"] = missing.keys()
+	return result
+
+
+func _wait_frames(count: int) -> void:
+	for index in count: await get_tree().process_frame
+
+
+# Wait until the game has seen the last event. Input is delivered on the next
+# frame, and code polling in _physics_process needs one physics tick after that.
+# Several frames can pass between two ticks, and none runs at time scale zero.
+func _wait_input_step() -> void:
+	var tick := Engine.get_physics_frames()
+	var deadline := Time.get_ticks_msec() + INPUT_STEP_TIMEOUT_MS
+	await get_tree().process_frame
+	while Engine.get_physics_frames() == tick and Time.get_ticks_msec() < deadline: await get_tree().process_frame
+
+
+func _simulate_event(item: Dictionary) -> Dictionary:
+	match str(item.get("type", "action")):
+		"key": return _simulate_key(item)
+		"mouse_click": return _simulate_mouse_click(item)
+		"mouse_move": return _simulate_mouse_move(item)
+	return _simulate_action(item)
+
+
+# Mark the event, so that a recording can leave the player's own input out.
+func _send_input(event: InputEvent) -> void:
+	event.set_meta(InputRecorder.TOOL_MARK, true)
+	if event is InputEventKey or event is InputEventAction or event is InputEventMouseButton:
+		var name := str([event.get_class(), event.get("keycode"), event.get("physical_keycode"), event.get("action"), event.get("button_index")])
+		if event.is_pressed(): _held_inputs[name] = event
+		else: _held_inputs.erase(name)
+	Input.parse_input_event(event)
+
+
+func _stop_tools() -> void:
+	_stop_count += 1
+	if _director != null: _director.cancel(_simulate_event)
+	for event in _held_inputs.values():
+		var release: InputEvent = event.duplicate()
+		release.set("pressed", false)
+		# Outside the window, so that letting go of the button clicks nothing.
+		if release is InputEventMouse:
+			release.position = Vector2(-1, -1)
+			release.global_position = release.position
+		_send_input(release)
+	_held_inputs.clear()
+
+
+func _set_modifiers(event: InputEventWithModifiers, params: Dictionary) -> void:
+	for name in ["shift_pressed", "ctrl_pressed", "alt_pressed", "meta_pressed"]: event.set(name, bool(params.get(name, false)))
 
 
 func _simulate_key(params: Dictionary) -> Dictionary:
@@ -1622,8 +1762,9 @@ func _simulate_key(params: Dictionary) -> Dictionary:
 	event.physical_keycode = int(params.get("physical_keycode", 0))
 	event.pressed = bool(params.get("pressed", true))
 	event.echo = bool(params.get("echo", false))
-	Input.parse_input_event(event)
-	_record_event("key", params)
+	event.unicode = int(params.get("unicode", 0))
+	_set_modifiers(event, params)
+	_send_input(event)
 	return {"simulated": true, "type": "key", "pressed": event.pressed}
 
 
@@ -1633,8 +1774,10 @@ func _simulate_mouse_click(params: Dictionary) -> Dictionary:
 	event.global_position = event.position
 	event.button_index = int(params.get("button", MOUSE_BUTTON_LEFT)) as MouseButton
 	event.pressed = bool(params.get("pressed", true))
-	Input.parse_input_event(event)
-	_record_event("mouse_click", params)
+	event.double_click = bool(params.get("double_click", false))
+	event.window_id = int(params.get("window_id", 0))
+	_set_modifiers(event, params)
+	_send_input(event)
 	return {"simulated": true, "type": "mouse_click", "position": _json_value(event.position), "pressed": event.pressed}
 
 
@@ -1643,43 +1786,88 @@ func _simulate_mouse_move(params: Dictionary) -> Dictionary:
 	event.position = _vector2(params.get("position", [0, 0]))
 	event.global_position = event.position
 	event.relative = _vector2(params.get("relative", [0, 0]))
-	Input.parse_input_event(event)
-	_record_event("mouse_move", params)
+	event.screen_relative = event.relative
+	event.button_mask = int(params.get("button_mask", 0))
+	event.window_id = int(params.get("window_id", 0))
+	_send_input(event)
 	return {"simulated": true, "type": "mouse_move", "position": _json_value(event.position)}
 
 
+# Send an event instead of only changing the polled state, so that _input() and
+# is_action_pressed() agree, as they do with a real key.
 func _simulate_action(params: Dictionary) -> Dictionary:
 	var action := StringName(str(params.get("action", "")))
 	if not InputMap.has_action(action): return _error("Input action not found: %s" % action)
-	if bool(params.get("pressed", true)): Input.action_press(action, float(params.get("strength", 1.0)))
-	else: Input.action_release(action)
-	_record_event("action", params)
-	return {"simulated": true, "type": "action", "action": str(action), "pressed": bool(params.get("pressed", true))}
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = bool(params.get("pressed", true))
+	event.strength = float(params.get("strength", 1.0)) if event.pressed else 0.0
+	_send_input(event)
+	return {"simulated": true, "type": "action", "action": str(action), "pressed": event.pressed}
 
 
+# Play events one after the other. Each one is held until the game has seen it,
+# plus the delay_ms or delay_frames of the next event.
 func _simulate_sequence(params: Dictionary) -> Dictionary:
 	var events: Array = params.get("events", [])
 	if events.size() > 100: return _error("Input sequence is limited to 100 events")
+	var delay_ms := 0
+	var delay_frames := 0
+	for index in events.size():
+		var item = events[index]
+		var kind := str(item.get("type", "action")) if item is Dictionary else ""
+		if kind not in INPUT_TYPES: return _error("Event %d: type must be one of %s, got \"%s\"" % [index, ", ".join(INPUT_TYPES), kind])
+		if kind == "action" and not InputMap.has_action(StringName(str(item.get("action", "")))):
+			return _error("Event %d: input action not found: %s" % [index, item.get("action", "")])
+		delay_ms += maxi(0, int(item.get("delay_ms", 0)))
+		delay_frames += maxi(0, int(item.get("delay_frames", 0)))
+	if delay_ms > MAX_INPUT_DELAY_MS or delay_frames > MAX_INPUT_DELAY_FRAMES:
+		return _error("Delays are limited to %d ms and %d frames per sequence" % [MAX_INPUT_DELAY_MS, MAX_INPUT_DELAY_FRAMES])
+	if _playing_input: return _error("Another input sequence is playing")
+	_playing_input = true
 	var results: Array[Dictionary] = []
+	var stop_count := _stop_count
 	for item in events:
-		if not item is Dictionary: continue
-		var kind := str(item.get("type", "action"))
-		var result := _simulate_key(item) if kind == "key" else (_simulate_mouse_click(item) if kind == "mouse_click" else (_simulate_mouse_move(item) if kind == "mouse_move" else _simulate_action(item)))
+		var ready_ms := Time.get_ticks_msec() + int(item.get("delay_ms", 0))
+		for index in int(item.get("delay_frames", 0)):
+			if stop_count == _stop_count: await get_tree().process_frame
+		while Time.get_ticks_msec() < ready_ms and stop_count == _stop_count: await get_tree().process_frame
+		if stop_count != _stop_count:
+			_playing_input = false
+			return _error("Stopped by the user")
+		var result := _simulate_event(item)
+		result["frame"] = Engine.get_process_frames()
 		results.append(result)
+		await _wait_input_step()
+	_playing_input = false
 	return {"simulated": true, "count": results.size(), "results": results}
 
 
-func _record_event(kind: String, params: Dictionary) -> void:
-	if _recording: _recorded_events.append({"type": kind, "params": params.duplicate(true), "frame": Engine.get_process_frames()})
+func _start_recording(params: Dictionary) -> Dictionary:
+	var source := str(params.get("source", "all"))
+	if source not in ["all", "tools"]: return _error("source must be all or tools")
+	_recorder.start(get_window(), source == "tools")
+	return {"recording": true, "source": source}
+
+
+func _stop_recording() -> Dictionary:
+	# Input sent just before this call may still be waiting for the next frame.
+	Input.flush_buffered_events()
+	_recorder.stop()
+	return _recorder.report()
 
 
 func _replay_recording(params: Dictionary) -> Dictionary:
-	var events: Array = params.get("events", _recorded_events)
-	if _director != null and not events.is_empty() and events[0] is Dictionary and events[0].has("frame"):
-		if _recording: return _error("Stop recording before replay")
-		var result := _director.schedule(events, Engine.get_process_frames(), _director_scene())
-		if result.has("error"): return _error(result.error)
-		return result
+	if _recorder.active: return _error("Stop recording before replay")
+	var events: Array = params.get("events", _recorder.events)
+	if events.is_empty(): return {"simulated": true, "count": 0, "results": []}
+	if events[0] is Dictionary and events[0].has("frame"):
+		# With Director on, the replay runs in the background and the runtime
+		# status reports its progress. Otherwise the answer waits for the end.
+		if _director != null:
+			var scheduled := _director.schedule(events, Engine.get_process_frames(), _director_scene())
+			return _error(scheduled.error) if scheduled.has("error") else scheduled
+		return await _play_recording(events)
 	var normalized: Array[Dictionary] = []
 	for item in events:
 		if not item is Dictionary:
@@ -1688,7 +1876,28 @@ func _replay_recording(params: Dictionary) -> Dictionary:
 		if item.has("type") and not event.has("type"):
 			event["type"] = item.type
 		normalized.append(event)
-	return _simulate_sequence({"events": normalized})
+	return await _simulate_sequence({"events": normalized})
+
+
+func _play_recording(events: Array) -> Dictionary:
+	if _playing_input: return _error("Another input sequence is playing")
+	var player := DirectorProbe.new()
+	var scheduled := player.schedule(events, Engine.get_process_frames(), _director_scene())
+	if scheduled.has("error"): return _error(scheduled.error)
+	_playing_input = true
+	var results: Array[Dictionary] = []
+	var emit := func(item: Dictionary) -> void:
+		var result := _simulate_event(item)
+		result["frame"] = Engine.get_process_frames()
+		results.append(result)
+	var stop_count := _stop_count
+	while player.status().state in ["scheduled", "playing"]:
+		await get_tree().process_frame
+		if stop_count != _stop_count: player.cancel(emit)
+		player.advance(Engine.get_process_frames(), _director_scene(), emit)
+	await _wait_input_step()
+	_playing_input = false
+	return {"simulated": player.status().state == "completed", "state": player.status().state, "count": results.size(), "results": results}
 
 
 func _find_nodes_by_script(params: Dictionary) -> Dictionary:
@@ -1733,7 +1942,13 @@ func _find_ui_elements(params: Dictionary) -> Dictionary:
 		if node is Control and node.is_visible_in_tree():
 			var text := str(node.get("text")) if _has_property(node, "text") else ""
 			if text_query.is_empty() or text_query in text.to_lower():
-				elements.append({"path": str(node.get_path()), "type": node.get_class(), "text": text, "position": _json_value(node.global_position), "size": _json_value(node.size)})
+				var element := {"path": str(node.get_path()), "type": node.get_class(), "text": text, "position": _json_value(node.global_position), "size": _json_value(node.size)}
+				# `position` is in canvas units. The mouse actions use window
+				# pixels, which differ as soon as the window is stretched.
+				var target := _click_target(node)
+				if not target.is_empty(): element["click_position"] = target.position
+				if target.get("window_id", 0) != 0: element["window_id"] = target.window_id
+				elements.append(element)
 		nodes_scanned += 1
 		var next_cursor = _next_node_cursor(root, cursor)
 		if next_cursor == null:
@@ -1754,22 +1969,84 @@ func _find_ui_elements(params: Dictionary) -> Dictionary:
 	}
 
 
+# Click the way a player does: move the pointer over the button, check that the
+# button is what lies under it, press, release, and confirm that it reacted.
 func _click_button_by_text(params: Dictionary) -> Dictionary:
 	var found := _find_ui_elements(params)
 	if found.has("__error__"): return found
+	if _playing_input: return _error("Another input sequence is playing")
+	var blocked := ""
 	for item in found.elements:
-		var node := get_node_or_null(NodePath(item.path))
-		if node is BaseButton and str(node.text) == str(params.get("text", "")) and not node.disabled:
-			node.emit_signal("pressed")
-			return {"clicked": true, "path": str(node.get_path()), "text": node.text}
+		var button := get_node_or_null(NodePath(item.path)) as BaseButton
+		if button == null or item.text != str(params.get("text", "")) or button.disabled: continue
+		_playing_input = true
+		var problem: String = await _press_button(button, item)
+		_playing_input = false
+		if problem.is_empty(): return {"clicked": true, "path": item.path, "text": item.text, "position": item.click_position}
+		if blocked.is_empty(): blocked = problem
+	if not blocked.is_empty(): return _error(blocked)
 	if found.next_cursor != null:
 		return _error("Visible enabled button text was not found in this page; retry click_button_by_text with cursor=%s" % found.next_cursor)
 	return _error("Visible enabled button text was not found")
 
 
+# Return an empty string on success, otherwise why a player could not click it.
+func _press_button(button: BaseButton, item: Dictionary) -> String:
+	if not item.has("click_position"): return "%s is drawn inside a viewport the mouse cannot reach" % item.path
+	var pointer := {"position": item.click_position, "window_id": item.get("window_id", 0)}
+	_simulate_mouse_move(pointer)
+	await _wait_input_step()
+	await get_tree().process_frame
+	if not is_instance_valid(button): return "%s disappeared before the click" % item.path
+	var hovered := button.get_viewport().gui_get_hovered_control()
+	if hovered == null: return "%s is not under the pointer at %s: it is outside the visible area, covered by another window, or ignores the mouse" % [item.path, item.click_position]
+	if hovered != button and not button.is_ancestor_of(hovered): return "%s is covered by %s (%s); a player could not click it" % [item.path, hovered.get_path(), hovered.get_class()]
+	var presses := [0]
+	var listener := func() -> void: presses[0] += 1
+	button.pressed.connect(listener)
+	_simulate_mouse_click(pointer)
+	await _wait_input_step()
+	_simulate_mouse_click(pointer.merged({"pressed": false}))
+	await _wait_input_step()
+	if is_instance_valid(button) and button.pressed.is_connected(listener): button.pressed.disconnect(listener)
+	return "" if presses[0] > 0 else "%s received the click but did not react" % item.path
+
+
+# Return the center of a control in window pixels, or an empty dictionary when
+# the mouse cannot reach the viewport that draws it.
+func _click_target(control: Control) -> Dictionary:
+	var point: Vector2 = control.get_global_transform_with_canvas() * (control.size / 2.0)
+	var viewport := control.get_viewport()
+	while viewport != null:
+		point = viewport.get_final_transform() * point
+		var window := viewport as Window
+		if window != null:
+			if not window.is_embedded(): return {"position": _json_value(point), "window_id": window.get_window_id()}
+			point += Vector2(window.position)
+			viewport = window.get_parent().get_viewport()
+			continue
+		var container := viewport.get_parent() as SubViewportContainer
+		if container == null: return {}
+		if container.stretch: point *= container.stretch_shrink
+		point = container.get_global_transform_with_canvas() * point
+		viewport = container.get_viewport()
+	return {}
+
+
 func _wait_for_node(params: Dictionary) -> Dictionary:
+	var timeout := clampi(int(params.get("timeout_ms", DEFAULT_WAIT_MS)), 0, MAX_WAIT_MS)
+	var started := Time.get_ticks_msec()
 	var node := _node(params)
-	return {"found": node != null, "node_path": str(node.get_path()) if node else str(params.get("node_path", "")), "frame": Engine.get_process_frames(), "note": "This call checks the current frame."}
+	while node == null and Time.get_ticks_msec() - started < timeout:
+		await get_tree().process_frame
+		node = _node(params)
+	return {
+		"found": node != null,
+		"timed_out": node == null,
+		"node_path": str(node.get_path()) if node else str(params.get("node_path", "")),
+		"waited_ms": Time.get_ticks_msec() - started,
+		"frame": Engine.get_process_frames(),
+	}
 
 
 func _find_nearby_nodes(params: Dictionary) -> Dictionary:
@@ -1805,7 +2082,10 @@ func _assert_node_state(params: Dictionary) -> Dictionary:
 	if node == null: failures.append("Node not found")
 	else:
 		for key in (params.get("equals", {}) as Dictionary):
-			if not _has_property(node, str(key)) or node.get(str(key)) != params.equals[key]: failures.append("%s did not equal expected value" % key)
+			var expected := PropertyCodec.convert_for(node, str(key), params.equals[key], _resource_refusal)
+			var actual = node.get(str(key))
+			if expected.has("error"): failures.append("%s did not equal expected value: %s" % [key, expected.error])
+			elif not PropertyCodec.same(expected.value, actual): failures.append("%s did not equal expected value: expected %s, got %s" % [key, _json_value(expected.value), _json_value(actual)])
 	var result := {"passed": failures.is_empty(), "failures": failures, "node_path": str(params.get("node_path", ""))}
 	_last_test_report = {"status": "passed" if result.passed else "failed", "assertions": [result]}
 	return result
@@ -1826,7 +2106,7 @@ func _run_test_scenario(params: Dictionary) -> Dictionary:
 	var passed := true
 	for step in steps:
 		if not step is Dictionary: continue
-		var result := _execute(str(step.get("action", "")), step.get("params", {}))
+		var result: Dictionary = await _execute_multi_frame(str(step.get("action", "")), step.get("params", {}))
 		results.append(result)
 		if result.has("__error__") or result.get("passed") == false: passed = false
 	_last_test_report = {"status": "passed" if passed else "failed", "assertions": results, "step_count": results.size()}
@@ -1874,16 +2154,6 @@ func _has_property(object: Object, property_name: String) -> bool:
 	for item in object.get_property_list():
 		if str(item.get("name", "")) == property_name: return true
 	return false
-
-
-func _coerce_value(previous, value):
-	if previous is Vector2 and value is Array and value.size() >= 2: return _vector2(value)
-	if previous is Vector2i and value is Array and value.size() >= 2: return Vector2i(int(value[0]), int(value[1]))
-	if previous is Vector3 and value is Array and value.size() >= 3: return _vector3(value)
-	if previous is Color and value is String: return Color.from_string(value, previous)
-	if previous is StringName: return StringName(str(value))
-	if previous is NodePath: return NodePath(str(value))
-	return value
 
 
 func _json_value(value):

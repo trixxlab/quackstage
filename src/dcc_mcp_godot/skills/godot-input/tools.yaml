@@ -48,8 +48,8 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: simulate_sequence
-    description: "Queue a sequence of runtime input events. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"action":{"type":"string","maxLength":500},"pressed":{"type":"boolean"},"strength":{"type":"number"},"keycode":{"type":"integer"},"position":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"relative":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"button":{"type":"integer"},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"deadzone":{"type":"number","minimum":0,"maximum":1},"replace_events":{"type":"boolean"}},"additionalProperties":true}
+    description: "Play input events in order, each held until the game has seen it. Parameters are validated again by the Godot host."
+    input_schema: {"type":"object","properties":{"action":{"type":"string","maxLength":500},"pressed":{"type":"boolean"},"strength":{"type":"number"},"keycode":{"type":"integer"},"position":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"relative":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"button":{"type":"integer"},"events":{"type":"array","items":{"type":"object"},"maxItems":100,"description":"Events with type action, key, mouse_click or mouse_move and the parameters of the matching simulate tool. Optional delay_ms or delay_frames waits before that event: set it on a release to hold the press."},"deadzone":{"type":"number","minimum":0,"maximum":1},"replace_events":{"type":"boolean"}},"required":["events"],"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false

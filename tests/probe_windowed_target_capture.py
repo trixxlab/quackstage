@@ -309,6 +309,8 @@ def probe(
         # Under Xvfb the display is already private; hiding the window on X11
         # can starve the render loop this lane measures.
         environment["DCC_MCP_GODOT_HIDE_WINDOW"] = "0"
+        # Nobody is there to approve risky actions in Director Studio.
+        environment.setdefault("DCC_MCP_GODOT_STUDIO_MODE", "free")
         command = _editor_command(godot, project, driver, wrap_xvfb)
         receipt["editor_command"] = command
         receipt["xvfb_wrapped"] = wrap_xvfb

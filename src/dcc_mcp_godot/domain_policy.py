@@ -45,6 +45,7 @@ _DOMAIN_TO_SKILL = {
     "editor": "godot-editor",
     "export": "godot-export",
     "input": "godot-input",
+    "lab": "godot-lab",
     "navigation": "godot-navigation",
     "node": "godot-node",
     "particle": "godot-particle",

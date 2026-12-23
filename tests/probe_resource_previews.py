@@ -72,6 +72,19 @@ def run(godot: str, out: Path, limit: int | None = None, windowed: bool = False)
             "plugin.gd",
             "commands.gd",
             "client_config.gd",
+            "property_codec.gd",
+            "log_support.gd",
+            "input_recorder.gd",
+            "lab.gd",
+            "lab_diff.gd",
+            "lab_panel.gd",
+            "lab_runner.gd",
+            "lab_scenario.gd",
+            "studio.gd",
+            "studio_checkpoints.gd",
+            "studio_panel.gd",
+            "studio_safety.gd",
+            "studio_text.gd",
         ]:
             shutil.copyfile(ADDON / name, addon / name)
         fixture = project / "addons/probe"

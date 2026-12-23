@@ -1,7 +1,7 @@
 ---
 name: godot-scene-3d
 description: >-
-  Domain skill — Add a primitive MeshInstance3D. Add or configure a Camera3D. Add or configure a 3D light. Add or configure a WorldEnvironment. Add and configure a GridMap. Create or update a StandardMaterial3D override. Choose explicit collision intent when creating or importing 3D objects.
+  Domain skill — Add a primitive MeshInstance3D. Add a Camera3D, or configure the one at node_path. Add or configure a 3D light. Add or configure a WorldEnvironment. Add and configure a GridMap. Create or update a StandardMaterial3D override. Choose explicit collision intent when creating or importing 3D objects.
 license: MIT
 compatibility: "Godot 4.4+; dcc-mcp-core 0.19+"
 allowed-tools: "python"

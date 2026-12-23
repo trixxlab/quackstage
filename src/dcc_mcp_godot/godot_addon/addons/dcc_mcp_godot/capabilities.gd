@@ -2,9 +2,13 @@
 extends RefCounted
 
 const UITexture = preload("res://addons/dcc_mcp_godot/ui_texture.gd")
+const PropertyCodec = preload("res://addons/dcc_mcp_godot/property_codec.gd")
+const LogSupport = preload("res://addons/dcc_mcp_godot/log_support.gd")
 
 const MAX_TEXT_BYTES := 1000000
 const MAX_RESULTS := 500
+const MAX_MESSAGES := 200
+const DEFAULT_MESSAGES := 50
 const TEST_ROOT := "res://tests"
 const TEST_FILE_PREFIX := "test_"
 const TEST_SUITES_MAX := 200
@@ -153,6 +157,9 @@ class BatchUndo extends RefCounted:
 
 var _plugin: EditorPlugin
 var _messages: Array[Dictionary] = []
+var _message_sequence := 0
+var _messages_dropped := 0
+var _editor_log = null
 var _pending_preview: Dictionary = {}
 var _pending_target_capture: Dictionary = {}
 var _pending_resource_preview: Dictionary = {}
@@ -218,12 +225,13 @@ func execute(action: String, params: Dictionary) -> Dictionary:
 		"get_csharp_build_context": return _get_csharp_build_context()
 		"test_run": return _test_run(params)
 		"search_in_files": return _search_in_files(params)
-		"get_editor_errors", "get_output_log": return {"messages": _messages.duplicate(true)}
+		"get_editor_errors": return _get_messages(params, false)
+		"get_output_log": return _get_messages(params, true)
 		"get_editor_screenshot": return _get_editor_screenshot(params)
 		"capture_target_screenshot": return _capture_target_screenshot(params)
 		"render_scene_preview": return _render_scene_preview(params)
 		"execute_editor_script": return _execute_editor_script(params)
-		"clear_output": _messages.clear(); return {"cleared": true}
+		"clear_output": return _clear_messages()
 		"get_signals": return _get_signals(params)
 		"get_editor_selection": return _get_editor_selection()
 		"set_editor_selection": return _set_editor_selection(params)
@@ -517,18 +525,26 @@ func _save_scene(params: Dictionary) -> Dictionary:
 
 
 func _add_node(params: Dictionary) -> Dictionary:
+	var unsupported := _unsupported_params(params, ["type", "name", "parent_path", "properties"])
+	if not unsupported.is_empty():
+		return _error("add_node does not support: %s; set node properties through properties" % ", ".join(unsupported))
 	var type_name := str(params.get("type", "Node2D"))
 	var node = ClassDB.instantiate(type_name)
 	if not node is Node:
 		if node != null: node.free()
 		return _error("Type is not a Godot Node: %s" % type_name)
 	node.name = str(params.get("name", type_name))
-	for property_name in (params.get("properties", {}) as Dictionary):
-		if not _has_property(node, str(property_name)):
-			node.free()
-			return _error("Property not found on %s: %s" % [type_name, property_name])
-		node.set(str(property_name), _coerce_value(node.get(str(property_name)), params.properties[property_name]))
-	return _add_existing_node(node, str(params.get("parent_path", ".")))
+	return _add_configured_node(node, params.get("properties", {}), str(params.get("parent_path", ".")))
+
+
+# Configure a detached node, then add it, so a refused property leaves no node
+# behind and one undo removes the configured node.
+func _add_configured_node(node: Node, properties, parent_path: String, target: Object = null) -> Dictionary:
+	var written := _write_properties(node if target == null else target, properties)
+	if written.has("error"):
+		node.free()
+		return _error(written.error)
+	return _with_warnings(_add_existing_node(node, parent_path), written)
 
 
 func _add_existing_node(node: Node, parent_path: String, own_children: bool = false) -> Dictionary:
@@ -613,14 +629,25 @@ func _update_property(params: Dictionary) -> Dictionary:
 	if node == null: return _error("Node not found")
 	var property_name := str(params.get("property", ""))
 	if not _has_property(node, property_name): return _error("Property not found: %s" % property_name)
+	if not params.has("value"): return _error("value is required")
+	var converted := PropertyCodec.convert_for(node, property_name, params.value, _resource_refusal)
+	if converted.has("error"): return _error(converted.error)
 	var previous = node.get(property_name)
-	var value = _coerce_value(previous, params.get("value"))
 	var undo = _undo_for_edit()
 	undo.create_action("DCC Buddy: Set %s" % property_name)
-	undo.add_do_property(node, property_name, value)
+	undo.add_do_property(node, property_name, converted.value)
 	undo.add_undo_property(node, property_name, previous)
 	undo.commit_action()
-	return {"updated": true, "node_path": str(node.get_path()), "property": property_name, "value": _json_value(value)}
+	# The node decides what it keeps: a setter can clamp or refuse the value.
+	var kept := PropertyCodec.read_back(node, property_name, converted.value)
+	var result := {
+		"updated": kept.matched or not PropertyCodec.same(previous, kept.value),
+		"node_path": str(node.get_path()),
+		"property": property_name,
+		"value": _json_value(kept.value),
+	}
+	if kept.has("warning"): result["warning"] = kept.warning
+	return result
 
 
 func _get_node_properties(params: Dictionary) -> Dictionary:
@@ -642,10 +669,13 @@ func _add_resource(params: Dictionary) -> Dictionary:
 	if not resource is Resource:
 		if resource != null: resource.free()
 		return _error("Type is not a Resource")
-	for key in (params.get("properties", {}) as Dictionary):
-		if _has_property(resource, str(key)): resource.set(str(key), _coerce_value(resource.get(str(key)), params.properties[key]))
-	node.set(property_name, resource)
-	return {"assigned": true, "node_path": str(node.get_path()), "property": property_name, "resource_type": resource.get_class()}
+	var accepted := PropertyCodec.convert_for(node, property_name, resource)
+	if accepted.has("error"): return _error(accepted.error)
+	var written := _write_properties(resource, params.get("properties", {}))
+	if written.has("error"): return _error(written.error)
+	var kept := PropertyCodec.assign(node, property_name, resource)
+	if not kept.matched: return _error(kept.warning)
+	return _with_warnings({"assigned": true, "node_path": str(node.get_path()), "property": property_name, "resource_type": resource.get_class()}, written)
 
 
 func _set_anchor_preset(params: Dictionary) -> Dictionary:
@@ -1079,9 +1109,25 @@ func _validate_script(params: Dictionary) -> Dictionary:
 		if read.has("__error__"): return read
 		source = read.content
 	var script := GDScript.new()
+	# A script declaring class_name is only valid at its own path; without one it
+	# is reported as hiding the class it defines. This does not touch the cache.
+	if not path.is_empty() and script.has_method("set_path_cache"): script.call("set_path_cache", path)
 	script.source_code = source
+	# reload() returns one code; the lines and causes only reach the log.
+	if _editor_log != null: _editor_log.muted = true
+	var capture = LogSupport.start()
 	var reload_error := script.reload()
-	return {"valid": reload_error == OK, "error": error_string(reload_error), "path": path}
+	LogSupport.stop(capture)
+	if _editor_log != null: _editor_log.muted = false
+	var result := {"valid": reload_error == OK, "error": error_string(reload_error), "path": path}
+	if capture == null:
+		result["error_details"] = "unavailable before Godot 4.5"
+		return result
+	result["errors"] = []
+	result["warnings"] = []
+	for entry in capture.drain().entries:
+		if entry.level != "info": result["warnings" if entry.level == "warning" else "errors"].append({"line": entry.line, "message": entry.message})
+	return result
 
 
 # --- C#/.NET script API ----------------------------------------------------
@@ -2217,10 +2263,12 @@ func _batch_set_property(params: Dictionary) -> Dictionary:
 	var found := _find_nodes_by_type(params)
 	if found.has("__error__"): return found
 	var updated: Array[String] = []
+	var failed: Array[Dictionary] = []
 	for path in found.nodes:
 		var result := _update_property({"node_path": path, "property": params.get("property", ""), "value": params.get("value")})
-		if not result.has("__error__"): updated.append(path)
-	return {"updated": updated, "count": updated.size()}
+		if result.get("updated") == true: updated.append(path)
+		else: failed.append({"node_path": path, "error": result.get("__error__", result.get("warning", ""))})
+	return {"updated": updated, "count": updated.size(), "failed": failed}
 
 
 # Execute an ordered list of editor commands as one logical transaction.
@@ -2399,18 +2447,36 @@ func _cross_scene_set_property(params: Dictionary) -> Dictionary:
 	var candidates := _collect_files("res://", ["tscn"])
 	for path in candidates:
 		if not _write_is_confined(path): return _error(_write_confinement_error(path))
+	var type_name := str(params.get("type", "Node"))
+	var property_name := str(params.get("property", ""))
+	if property_name.is_empty() or not params.has("value"): return _error("property and value are required")
+	var failed: Array[Dictionary] = []
 	for path in candidates:
-		var packed = load(path)
-		if not packed is PackedScene: continue
-		var root = packed.instantiate()
-		var type_name := str(params.get("type", "Node"))
-		var property_name := str(params.get("property", ""))
-		var count := _set_property_recursive(root, type_name, property_name, params.get("value"))
-		if count > 0:
+		# Read the file again: an earlier edit of this scene or of the scene it
+		# inherits from must not be overwritten from a stale cache.
+		var packed = ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE)
+		if not packed is PackedScene:
+			failed.append({"scene": path, "error": "Unable to load scene"})
+			continue
+		# The edit state keeps inheritance and instances. Packing a plain instance
+		# would replace them with a flat copy of the other scene.
+		var root: Node = packed.instantiate(PackedScene.GEN_EDIT_STATE_MAIN)
+		var outcome := {"count": 0, "error": ""}
+		_set_scene_property(root, root, type_name, property_name, params.value, outcome)
+		if not outcome.error.is_empty():
+			failed.append({"scene": path, "error": outcome.error})
+		elif outcome.count > 0:
 			var replacement := PackedScene.new()
-			if replacement.pack(root) == OK and ResourceSaver.save(replacement, path) == OK: changed.append(path)
+			var save_error := replacement.pack(root)
+			if save_error == OK: save_error = ResourceSaver.save(replacement, path)
+			if save_error == OK:
+				changed.append(path)
+				ResourceLoader.load(path, "PackedScene", ResourceLoader.CACHE_MODE_REPLACE)
+			else:
+				failed.append({"scene": path, "error": error_string(save_error)})
 		root.free()
-	return {"changed_scenes": changed, "count": changed.size()}
+	if changed.is_empty() and not failed.is_empty(): return _error("%s: %s" % [failed[0].scene, failed[0].error])
+	return {"changed_scenes": changed, "count": changed.size(), "failed": failed}
 
 
 func _detect_circular_dependencies() -> Dictionary:
@@ -3019,12 +3085,11 @@ func _edit_resource(params: Dictionary) -> Dictionary:
 	if not _write_is_confined(checked.path): return _error(_write_confinement_error(checked.path))
 	var resource = load(checked.path)
 	if resource == null: return _error("Unable to load resource")
-	for key in (params.get("properties", {}) as Dictionary):
-		if not _has_property(resource, str(key)): return _error("Resource property not found: %s" % key)
-		resource.set(str(key), _coerce_value(resource.get(str(key)), params.properties[key]))
+	var written := _write_properties(resource, params.get("properties", {}))
+	if written.has("error"): return _error(written.error)
 	var save_error := ResourceSaver.save(resource, checked.path)
 	if save_error != OK: return _error("Unable to save resource: %s" % error_string(save_error))
-	return {"updated": true, "path": checked.path, "properties": _stored_properties(resource)}
+	return _with_warnings({"updated": true, "path": checked.path, "properties": _stored_properties(resource)}, written)
 
 
 func _create_resource(params: Dictionary) -> Dictionary:
@@ -3034,12 +3099,12 @@ func _create_resource(params: Dictionary) -> Dictionary:
 	if not resource is Resource:
 		if resource != null: resource.free()
 		return _error("Type is not a Resource")
-	for key in (params.get("properties", {}) as Dictionary):
-		if _has_property(resource, str(key)): resource.set(str(key), _coerce_value(resource.get(str(key)), params.properties[key]))
+	var written := _write_properties(resource, params.get("properties", {}))
+	if written.has("error"): return _error(written.error)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(checked.path.get_base_dir()))
 	var save_error := ResourceSaver.save(resource, checked.path)
 	if save_error != OK: return _error("Unable to save resource: %s" % error_string(save_error))
-	return {"created": true, "path": checked.path, "type": resource.get_class()}
+	return _with_warnings({"created": true, "path": checked.path, "type": resource.get_class()}, written)
 
 
 func _get_resource_preview(params: Dictionary) -> Dictionary:
@@ -3456,8 +3521,10 @@ func _set_tree_parameter(params: Dictionary) -> Dictionary:
 	if tree == null: return _error("AnimationTree not found")
 	var parameter := str(params.get("parameter", ""))
 	if not parameter.begins_with("parameters/"): parameter = "parameters/" + parameter
-	tree.set(parameter, params.get("value"))
-	return {"updated": true, "parameter": parameter, "value": _json_value(tree.get(parameter))}
+	if not params.has("value"): return _error("value is required")
+	var written := _write_properties(tree, {parameter: params.value})
+	if written.has("error"): return _error(written.error)
+	return _with_warnings({"updated": written.warnings.is_empty(), "parameter": parameter, "value": _json_value(tree.get(parameter))}, written)
 
 
 func _state_machine(params: Dictionary) -> AnimationNodeStateMachine:
@@ -3522,43 +3589,48 @@ func _add_mesh_instance(params: Dictionary) -> Dictionary:
 	var node := MeshInstance3D.new()
 	node.name = str(params.get("name", "Mesh"))
 	node.mesh = ClassDB.instantiate(mesh_types[primitive])
-	for key in (params.get("mesh_properties", {}) as Dictionary):
-		if _has_property(node.mesh, str(key)): node.mesh.set(str(key), _coerce_value(node.mesh.get(str(key)), params.mesh_properties[key]))
-	return _add_existing_node(node, str(params.get("parent_path", ".")))
+	return _add_configured_node(node, params.get("mesh_properties", {}), str(params.get("parent_path", ".")), node.mesh)
+
+
+# Configure the node at node_path or, when it is omitted, create one. An unknown
+# node_path is an error: creating a second node would hide the mistake.
+func _create_or_configure(type_name: String, params: Dictionary, own: Array, make_target := Callable()) -> Dictionary:
+	var request := _property_request(params, ["node_path", "parent_path", "name"] + own)
+	if request.has("error"): return _error(request.error)
+	var path := str(params.get("node_path", ""))
+	var node: Node = _scene_node(path) if not path.is_empty() else null
+	if node == null and not path.is_empty(): return _error("Node not found: %s; omit node_path to create a %s" % [path, type_name])
+	if node == null:
+		node = ClassDB.instantiate(type_name)
+		node.name = str(params.get("name", type_name))
+		var added := _add_configured_node(node, request.properties, str(params.get("parent_path", ".")), make_target.call(node) if make_target.is_valid() else null)
+		if added.has("__error__"): return added
+		return _with_warnings({"configured": true, "path": added.path, "type": type_name}, added)
+	if not node.is_class(type_name): return _error("Node must be %s" % type_name)
+	var written := _write_properties(make_target.call(node) if make_target.is_valid() else node, request.properties)
+	if written.has("error"): return _error(written.error)
+	return _with_warnings({"configured": true, "path": str(node.get_path()), "type": node.get_class()}, written)
 
 
 func _setup_camera_3d(params: Dictionary) -> Dictionary:
-	var node := _scene_node(str(params.get("node_path", "")))
-	if node == null:
-		var added := _add_node({"type": "Camera3D", "name": params.get("name", "Camera3D"), "parent_path": params.get("parent_path", ".")})
-		if added.has("__error__"): return added
-		node = _scene_node(added.path)
-	if not node is Camera3D: return _error("Node must be Camera3D")
-	_configure_properties(node, params.get("properties", params))
-	return {"configured": true, "path": str(node.get_path()), "current": node.current}
+	var result := _create_or_configure("Camera3D", params, [])
+	if not result.has("__error__"): result["current"] = _scene_node(result.path).current
+	return result
 
 
 func _setup_lighting(params: Dictionary) -> Dictionary:
 	var types := {"directional": "DirectionalLight3D", "omni": "OmniLight3D", "spot": "SpotLight3D"}
 	var type_name := str(params.get("light_type", "directional"))
 	if not types.has(type_name): return _error("light_type must be directional, omni, or spot")
-	var added := _add_node({"type": types[type_name], "name": params.get("name", types[type_name]), "parent_path": params.get("parent_path", ".")})
-	if added.has("__error__"): return added
-	var node := _scene_node(added.path)
-	_configure_properties(node, params.get("properties", params))
-	return {"configured": true, "path": str(node.get_path()), "type": node.get_class()}
+	if params.has("node_path"): return _error("setup_lighting adds a light; use update_property to change an existing one")
+	return _create_or_configure(types[type_name], params, ["light_type"])
 
 
 func _setup_environment(params: Dictionary) -> Dictionary:
-	var node := _scene_node(str(params.get("node_path", "")))
-	if node == null:
-		var added := _add_node({"type": "WorldEnvironment", "name": params.get("name", "WorldEnvironment"), "parent_path": params.get("parent_path", ".")})
-		if added.has("__error__"): return added
-		node = _scene_node(added.path)
-	if not node is WorldEnvironment: return _error("Node must be WorldEnvironment")
-	if node.environment == null: node.environment = Environment.new()
-	_configure_properties(node.environment, params.get("properties", {}))
-	return {"configured": true, "path": str(node.get_path())}
+	return _create_or_configure("WorldEnvironment", params, [], func(node: WorldEnvironment) -> Environment:
+		if node.environment == null: node.environment = Environment.new()
+		return node.environment
+	)
 
 
 func _add_gridmap(params: Dictionary) -> Dictionary:
@@ -3568,17 +3640,23 @@ func _add_gridmap(params: Dictionary) -> Dictionary:
 func _set_material_3d(params: Dictionary) -> Dictionary:
 	var node := _scene_node(str(params.get("node_path", "."))) as GeometryInstance3D
 	if node == null: return _error("Node must be GeometryInstance3D")
+	var request := _property_request(params, ["node_path"])
+	if request.has("error"): return _error(request.error)
 	var material := node.material_override as StandardMaterial3D
-	if material == null: material = StandardMaterial3D.new(); node.material_override = material
-	_configure_properties(material, params.get("properties", params))
-	return {"updated": true, "node_path": str(node.get_path()), "properties": _stored_properties(material)}
+	if material == null: material = StandardMaterial3D.new()
+	var written := _write_properties(material, request.properties)
+	if written.has("error"): return _error(written.error)
+	node.material_override = material
+	return _with_warnings({"updated": true, "node_path": str(node.get_path()), "properties": _stored_properties(material)}, written)
 
 
 func _configure_node(params: Dictionary) -> Dictionary:
 	var node := _scene_node(str(params.get("node_path", ".")))
 	if node == null: return _error("Node not found")
-	_configure_properties(node, params.get("properties", params))
-	return {"configured": true, "path": str(node.get_path()), "type": node.get_class()}
+	var request := _property_request(params, ["node_path"])
+	var written := request if request.has("error") else _write_properties(node, request.properties)
+	if written.has("error"): return _error(written.error)
+	return _with_warnings({"configured": true, "path": str(node.get_path()), "type": node.get_class()}, written)
 
 
 func _setup_collision(params: Dictionary) -> Dictionary:
@@ -3589,8 +3667,7 @@ func _setup_collision(params: Dictionary) -> Dictionary:
 	var shape_name := str(params.get("shape", "box"))
 	if not shape_types.has(shape_name): return _error("Unsupported collision shape")
 	node.shape = ClassDB.instantiate(shape_types[shape_name])
-	_configure_properties(node.shape, params.get("shape_properties", {}))
-	return _add_existing_node(node, str(params.get("parent_path", ".")))
+	return _add_configured_node(node, params.get("shape_properties", {}), str(params.get("parent_path", ".")), node.shape)
 
 
 func _set_physics_layers(params: Dictionary) -> Dictionary:
@@ -3642,8 +3719,10 @@ func _particle_material(params: Dictionary) -> ParticleProcessMaterial:
 func _set_particle_material(params: Dictionary) -> Dictionary:
 	var material := _particle_material(params)
 	if material == null: return _error("Node must be GPUParticles2D or GPUParticles3D")
-	_configure_properties(material, params.get("properties", params))
-	return {"updated": true, "properties": _stored_properties(material)}
+	var request := _property_request(params, ["node_path"])
+	var written := request if request.has("error") else _write_properties(material, request.properties)
+	if written.has("error"): return _error(written.error)
+	return _with_warnings({"updated": true, "properties": _stored_properties(material)}, written)
 
 
 func _set_particle_color_gradient(params: Dictionary) -> Dictionary:
@@ -3653,7 +3732,9 @@ func _set_particle_color_gradient(params: Dictionary) -> Dictionary:
 	var colors: Array = params.get("colors", ["#ffffffff", "#ffffff00"])
 	var offsets: Array = params.get("offsets", [0.0, 1.0])
 	if colors.size() != offsets.size() or colors.size() < 2: return _error("colors and offsets must have the same size of at least two")
-	gradient.colors = PackedColorArray(colors.map(func(value): return Color.from_string(str(value), Color.WHITE)))
+	var converted := PropertyCodec.convert_type(TYPE_PACKED_COLOR_ARRAY, colors)
+	if converted.has("error"): return _error("colors: %s" % converted.error)
+	gradient.colors = converted.value
 	gradient.offsets = PackedFloat32Array(offsets)
 	var texture := GradientTexture1D.new(); texture.gradient = gradient
 	material.color_ramp = texture
@@ -3670,20 +3751,15 @@ func _apply_particle_preset(params: Dictionary) -> Dictionary:
 	if not presets.has(preset): return _error("preset must be fire, smoke, or sparks")
 	var material := _particle_material(params)
 	if material == null: return _error("Particle node not found")
-	_configure_properties(material, presets[preset])
-	return {"applied": true, "preset": preset}
+	var written := _write_properties(material, presets[preset])
+	if written.has("error"): return _error(written.error)
+	return _with_warnings({"applied": true, "preset": preset}, written)
 
 
 func _setup_navigation_node(action: String, params: Dictionary) -> Dictionary:
 	var is_3d := bool(params.get("is_3d", true))
 	var type_name := ("NavigationRegion3D" if is_3d else "NavigationRegion2D") if action == "setup_navigation_region" else ("NavigationAgent3D" if is_3d else "NavigationAgent2D")
-	var node := _scene_node(str(params.get("node_path", "")))
-	if node == null:
-		var added := _add_node({"type": type_name, "name": params.get("name", type_name), "parent_path": params.get("parent_path", ".")})
-		if added.has("__error__"): return added
-		node = _scene_node(added.path)
-	_configure_properties(node, params.get("properties", {}))
-	return {"configured": true, "path": str(node.get_path()), "type": node.get_class()}
+	return _create_or_configure(type_name, params, ["is_3d"])
 
 
 func _bake_navigation_mesh(params: Dictionary) -> Dictionary:
@@ -3741,9 +3817,10 @@ func _add_audio_bus_effect(params: Dictionary) -> Dictionary:
 	if not effect is AudioEffect:
 		if effect != null: effect.free()
 		return _error("Type is not an AudioEffect")
-	_configure_properties(effect, params.get("properties", {}))
+	var written := _write_properties(effect, params.get("properties", {}))
+	if written.has("error"): return _error(written.error)
 	AudioServer.add_bus_effect(bus, effect, int(params.get("index", -1)))
-	return {"added": true, "bus": AudioServer.get_bus_name(bus), "effect_type": effect.get_class()}
+	return _with_warnings({"added": true, "bus": AudioServer.get_bus_name(bus), "effect_type": effect.get_class()}, written)
 
 
 func _set_audio_bus(params: Dictionary) -> Dictionary:
@@ -3841,12 +3918,16 @@ func _set_theme_item(kind: String, params: Dictionary) -> Dictionary:
 	var item := StringName(str(params.get("item", "")))
 	var type_name := StringName(str(params.get("type", "Control")))
 	match kind:
-		"color": theme.set_color(item, type_name, Color.from_string(str(params.get("value", "#ffffffff")), Color.WHITE))
+		"color":
+			var color := PropertyCodec.convert_type(TYPE_COLOR, params.get("value", "#ffffffff"))
+			if color.has("error"): return _error(color.error)
+			theme.set_color(item, type_name, color.value)
 		"constant": theme.set_constant(item, type_name, int(params.get("value", 0)))
 		"font_size": theme.set_font_size(item, type_name, int(params.get("value", 16)))
 		"stylebox":
 			var style := StyleBoxFlat.new()
-			_configure_properties(style, params.get("properties", {}))
+			var written := _write_properties(style, params.get("properties", {}))
+			if written.has("error"): return _error(written.error)
 			theme.set_stylebox(item, type_name, style)
 	var save_error := ResourceSaver.save(theme, theme.resource_path)
 	if save_error != OK: return _error("Unable to save Theme")
@@ -3881,11 +3962,49 @@ func _compare_screenshots(params: Dictionary) -> Dictionary:
 	return {"equal": different == 0, "sampled_pixels": sampled, "different_pixels": different, "mean_delta": total_delta / maxf(1.0, sampled)}
 
 
-func _configure_properties(object: Object, properties) -> void:
-	if not properties is Dictionary: return
+# Properties come from `properties` or, for callers that flatten them, from every
+# parameter the action does not read itself (`own`). Return {"properties": ..} or
+# {"error": ..}: a parameter nothing reads is a mistake, not a detail to skip.
+func _property_request(params: Dictionary, own: Array) -> Dictionary:
+	if params.has("properties"):
+		var stray := _unsupported_params(params, own + ["properties"])
+		if not stray.is_empty(): return {"error": "Unsupported parameters: %s; put them in properties" % ", ".join(stray)}
+		return {"properties": params.properties}
+	var flat := {}
+	for key in params:
+		if str(key) not in own and not str(key).begins_with("_"): flat[key] = params[key]
+	return {"properties": flat}
+
+
+# Convert, write and read back properties in order: setting a shader or a script
+# can create the next property. Any refusal restores what was already written.
+# Return {"error": ..} or {"warnings": [..]} for values the object did not keep.
+func _write_properties(object: Object, properties) -> Dictionary:
+	if not properties is Dictionary: return {"error": "properties must be an object"}
+	var written: Array = []
+	var problems: Array[String] = []
+	var warnings: Array[String] = []
 	for key in properties:
 		var name := str(key)
-		if _has_property(object, name): object.set(name, _coerce_value(object.get(name), properties[key]))
+		var converted := PropertyCodec.convert_for(object, name, properties[key], _resource_refusal)
+		if converted.has("error"): problems.append(converted.error)
+		if not problems.is_empty(): continue
+		written.append([name, object.get(name)])
+		var kept := PropertyCodec.assign(object, name, converted.value)
+		if not kept.matched: warnings.append(kept.warning)
+	if problems.is_empty(): return {"warnings": warnings}
+	written.reverse()
+	for item in written: object.set(item[0], item[1])
+	return {"error": "; ".join(problems)}
+
+
+func _with_warnings(result: Dictionary, written: Dictionary) -> Dictionary:
+	if not written.get("warnings", []).is_empty(): result["warnings"] = written.warnings
+	return result
+
+
+func _resource_refusal(path: String) -> String:
+	return str(_existing_path(path, []).get("error", ""))
 
 
 func _vector2(value) -> Vector2:
@@ -3911,15 +4030,11 @@ func _csg_create(params: Dictionary) -> Dictionary:
 		if node != null: node.free()
 		return _error("CSG primitive is not a CSGShape3D")
 	node.name = str(params.get("name", CSG_PRIMITIVES[primitive]))
-	var shape_properties := params.get("properties", {}) as Dictionary
-	for key in shape_properties:
-		if _has_property(node, str(key)):
-			node.set(str(key), _coerce_value(node.get(str(key)), shape_properties[key]))
 	if primitive == "cone" and _has_property(node, "cone"):
 		node.set("cone", true)
-	var added := _add_existing_node(node, str(params.get("parent_path", ".")))
+	var added := _add_configured_node(node, params.get("properties", {}), str(params.get("parent_path", ".")))
 	if added.has("__error__"): return added
-	return {"created": true, "path": added.path, "primitive": primitive, "type": node.get_class()}
+	return _with_warnings({"created": true, "path": added.path, "primitive": primitive, "type": node.get_class()}, added)
 
 
 func _csg_set_operation(params: Dictionary) -> Dictionary:
@@ -4238,6 +4353,10 @@ func _camera_2d_configure(params: Dictionary) -> Dictionary:
 		if not _has_property(validation_camera, str(key)):
 			if creating: validation_camera.free()
 			return _error("Camera2D property not found: %s" % key)
+		var converted := PropertyCodec.convert_for(validation_camera, str(key), applied[key], _resource_refusal)
+		if converted.has("error"):
+			if creating: validation_camera.free()
+			return _error(converted.error)
 	# A zero zoom component is rejected by the engine only after the node has
 	# been committed, so validate the value here against Godot's actual rule.
 	if applied.has("zoom"):
@@ -4292,7 +4411,7 @@ func _camera_2d_configure(params: Dictionary) -> Dictionary:
 			undo.add_undo_method(camera, "reparent", previous_parent, false)
 	for key in applied:
 		var previous = camera.get(key)
-		undo.add_do_property(camera, key, _coerce_value(previous, applied[str(key)]))
+		undo.add_do_property(camera, key, PropertyCodec.convert_for(camera, str(key), applied[key]).value)
 		undo.add_undo_property(camera, key, previous)
 	if make_current:
 		undo.add_do_method(camera, "make_current")
@@ -5008,17 +5127,6 @@ func _stored_properties(object: Object) -> Dictionary:
 	return properties
 
 
-func _coerce_value(previous, value):
-	if previous is Vector2 and value is Array and value.size() >= 2: return Vector2(float(value[0]), float(value[1]))
-	if previous is Vector2i and value is Array and value.size() >= 2: return Vector2i(int(value[0]), int(value[1]))
-	if previous is Vector3 and value is Array and value.size() >= 3: return Vector3(float(value[0]), float(value[1]), float(value[2]))
-	if previous is Vector3i and value is Array and value.size() >= 3: return Vector3i(int(value[0]), int(value[1]), int(value[2]))
-	if previous is Color and value is String: return Color.from_string(value, previous)
-	if previous is StringName: return StringName(str(value))
-	if previous is NodePath: return NodePath(str(value))
-	return value
-
-
 func _json_value(value):
 	if value == null or value is bool or value is int or value is float or value is String: return value
 	if value is StringName or value is NodePath: return str(value)
@@ -5070,12 +5178,22 @@ func _collect_connections(node: Node, output: Array[Dictionary]) -> void:
 	for child in node.get_children(): _collect_connections(child, output)
 
 
-func _set_property_recursive(node: Node, type_name: String, property_name: String, value) -> int:
-	var count := 0
-	if node.is_class(type_name) and _has_property(node, property_name):
-		node.set(property_name, _coerce_value(node.get(property_name), value)); count += 1
-	for child in node.get_children(): count += _set_property_recursive(child, type_name, property_name, value)
-	return count
+# Count the nodes whose value really changed. Nodes that belong to an instanced
+# scene are skipped unless their instance is editable: this scene cannot store
+# them, and the scene that owns them is edited in its own turn.
+func _set_scene_property(root: Node, node: Node, type_name: String, property_name: String, value, outcome: Dictionary) -> void:
+	var editable := node == root or node.owner == root or (node.owner != null and root.is_editable_instance(node.owner))
+	if editable and node.is_class(type_name) and _has_property(node, property_name):
+		var previous = node.get(property_name)
+		var converted := PropertyCodec.convert_for(node, property_name, value, _resource_refusal)
+		if converted.has("error"):
+			outcome.error = converted.error
+			return
+		var kept := PropertyCodec.assign(node, property_name, converted.value)
+		if not PropertyCodec.same(previous, kept.value): outcome.count += 1
+		elif not kept.matched: outcome.error = kept.warning
+	for child in node.get_children():
+		if outcome.error.is_empty(): _set_scene_property(root, child, type_name, property_name, value, outcome)
 
 
 func _find_cycles(start: String, current: String, graph: Dictionary, stack: Array, cycles: Array[Array]) -> void:
@@ -5102,9 +5220,93 @@ func _accumulate_complexity(node: Node, stats: Dictionary) -> void:
 
 
 func _error(message: String) -> Dictionary:
-	_messages.append({"time": Time.get_datetime_string_from_system(), "level": "error", "message": message})
-	if _messages.size() > 200: _messages.pop_front()
+	_record_messages("adapter", [{"time": Time.get_datetime_string_from_system(), "level": "error", "message": message, "count": 1}])
 	return {"__error__": message}
+
+
+# --- Captured messages -----------------------------------------------------
+
+func start_log_capture() -> void:
+	if _editor_log == null: _editor_log = LogSupport.start()
+
+
+func stop_log_capture() -> void:
+	LogSupport.stop(_editor_log)
+	_editor_log = null
+
+
+# Entries pushed by the running game over the debugger channel.
+func record_game_messages(entries: Array, dropped: int) -> void:
+	_collect_editor_messages()
+	_record_messages("game", entries, dropped)
+
+
+func _collect_editor_messages() -> void:
+	if _editor_log == null or not _editor_log.has_entries(): return
+	var captured: Dictionary = _editor_log.drain()
+	_record_messages("editor", captured.entries, captured.dropped)
+
+
+func _record_messages(source: String, entries: Array, dropped := 0) -> void:
+	_messages_dropped += dropped
+	for raw in entries:
+		if not raw is Dictionary: continue
+		var entry: Dictionary = raw.duplicate(true)
+		entry["source"] = source
+		# An error raised every frame stays one line with a count. It moves to the
+		# end so that `since` still reports it. Prints keep their order.
+		var reach := 1 if entry.get("level") == "info" else 8
+		for index in range(_messages.size() - 1, maxi(-1, _messages.size() - 1 - reach), -1):
+			if LogSupport.same_entry(_messages[index], entry):
+				entry["count"] = int(entry.get("count", 1)) + int(_messages[index].get("count", 1))
+				_messages.remove_at(index)
+				break
+		_message_sequence += 1
+		entry["id"] = _message_sequence
+		_messages.append(entry)
+		if _messages.size() > MAX_MESSAGES:
+			_messages.pop_front()
+			_messages_dropped += 1
+
+
+func _get_messages(params: Dictionary, include_output: bool) -> Dictionary:
+	var source := str(params.get("source", "all"))
+	if source not in ["all", "editor", "game", "adapter"]: return _error("source must be all, editor, game or adapter")
+	var since := int(params.get("since", 0))
+	var limit := clampi(int(params.get("limit", DEFAULT_MESSAGES)), 1, MAX_MESSAGES)
+	_collect_editor_messages()
+	var selected: Array[Dictionary] = []
+	for entry in _messages:
+		if int(entry.id) <= since or (source != "all" and entry.source != source): continue
+		if include_output or entry.get("level") != "info": selected.append(entry.duplicate(true))
+	var omitted := maxi(0, selected.size() - limit)
+	return {
+		"messages": selected.slice(omitted),
+		"count": selected.size() - omitted,
+		"omitted": omitted,
+		"dropped": _messages_dropped,
+		"next_since": _message_sequence,
+		"capture": "active" if _editor_log != null else "adapter messages only; capturing Godot's own log requires Godot 4.5+",
+	}
+
+
+func last_message_id() -> int:
+	return _message_sequence
+
+
+# The latest script error the game reported, for calls that error interrupted.
+func last_game_error() -> Dictionary:
+	for index in range(_messages.size() - 1, -1, -1):
+		if _messages[index].source == "game" and _messages[index].get("level") == "script_error":
+			return _messages[index].duplicate(true)
+	return {}
+
+
+func _clear_messages() -> Dictionary:
+	_collect_editor_messages()
+	_messages.clear()
+	_messages_dropped = 0
+	return {"cleared": true}
 
 
 func _main_thread_budget_ms(params: Dictionary) -> int:

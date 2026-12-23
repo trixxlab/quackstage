@@ -668,6 +668,8 @@ def run_smoke(godot: Path, *, capacity_only: bool = False, windowed: bool = Fals
             if not mcp_url:
                 raise RuntimeError("Godot MCP server did not publish an MCP URL")
             env = os.environ.copy()
+            # Nobody is there to approve risky actions in Director Studio.
+            env.setdefault("DCC_MCP_GODOT_STUDIO_MODE", "free")
             editor_command = [str(godot)]
             if not windowed:
                 editor_command.append("--headless")
@@ -1536,7 +1538,8 @@ def run_smoke(godot: Path, *, capacity_only: bool = False, windowed: bool = Fals
                     raise RuntimeError(
                         f"Editor script budget/chunk contract was not reported: {script_result!r}"
                     )
-                _call_tool(mcp_url, start_recording_tool)
+                # A person's pointer can cross the game window during this run.
+                _call_tool(mcp_url, start_recording_tool, {"source": "tools"})
                 _call_tool(mcp_url, simulate_key_tool, {"keycode": 65, "pressed": True})
                 _call_tool(mcp_url, simulate_key_tool, {"keycode": 65, "pressed": False})
                 recording = _tool_context(_call_tool(mcp_url, stop_recording_tool))

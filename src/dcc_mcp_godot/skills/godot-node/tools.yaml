@@ -1,7 +1,7 @@
 tools:
   - name: add_node
     description: "Add a typed node with initial properties. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"source_path":{"type":"string","maxLength":500},"target_path":{"type":"string","maxLength":500},"type":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"property":{"type":"string","maxLength":500},"value":{},"properties":{"type":"object"},"resource_type":{"type":"string","maxLength":500},"signal":{"type":"string","maxLength":500},"method":{"type":"string","maxLength":500},"groups":{"type":"array","items":{"type":"string","maxLength":500}},"group":{"type":"string","maxLength":500}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"type":{"type":"string","maxLength":500,"default":"Node2D"},"name":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500,"default":"."},"properties":{"type":"object","description":"Initial node properties, for example position.","additionalProperties":{"description":"Converted to the property type. Vectors, rects and colors take number lists; colors also take #rrggbb or a name; enums also take the option name; resources take a res:// path. A value that does not fit is refused."}}},"additionalProperties":false}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -48,8 +48,8 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: update_property
-    description: "Set an existing node property. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"source_path":{"type":"string","maxLength":500},"target_path":{"type":"string","maxLength":500},"type":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"property":{"type":"string","maxLength":500},"value":{},"properties":{"type":"object"},"resource_type":{"type":"string","maxLength":500},"signal":{"type":"string","maxLength":500},"method":{"type":"string","maxLength":500},"groups":{"type":"array","items":{"type":"string","maxLength":500}},"group":{"type":"string","maxLength":500}},"additionalProperties":true}
+    description: "Set a node property and return the value the node kept. Parameters are validated again by the Godot host."
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"property":{"type":"string","maxLength":500},"value":{"description":"Converted to the property type. Vectors, rects and colors take number lists; colors also take #rrggbb or a name; enums also take the option name; resources take a res:// path. A value that does not fit is refused."}},"additionalProperties":false,"required":["property","value"]}
     output_schema: {type: object}
     read_only: false
     destructive: false

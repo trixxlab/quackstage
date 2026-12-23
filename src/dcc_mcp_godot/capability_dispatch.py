@@ -45,6 +45,19 @@ BATCH_COMMANDS = (
 )
 MAX_BATCH_COMMANDS = 100
 
+# Answers of Director Studio (studio.gd). They are decisions of the user, not
+# failures, so the caller must not work around them or try again on its own.
+STUDIO_ANSWERS = {
+    -32010: (
+        "waiting_for_user",
+        "Tell the user that Godot is waiting for their approval. Send the same call again "
+        "once they approved it.",
+    ),
+    -32011: ("refused_by_user", "Do not retry. Ask the user what they prefer."),
+    -32012: ("stopped_by_user", "Make no further Godot call until the user says to resume."),
+    -32013: ("not_started", "Nothing was changed. Send the same call again."),
+}
+
 
 class _TypedActionCommitGuard:
     """Recheck cancellation at the adapter-to-host mutation boundary."""
@@ -83,6 +96,9 @@ def dispatch(action_name: str, params: dict[str, Any]) -> Any:
     try:
         return _dispatch(action_name, params)
     except BridgeRpcError as exc:
+        if exc.code in STUDIO_ANSWERS:
+            error, prompt = STUDIO_ANSWERS[exc.code]
+            return skill_error(exc.message, error, prompt=prompt, code=exc.code)
         if exc.code != BRIDGE_MESSAGE_TOO_LARGE:
             raise
         return skill_error(
