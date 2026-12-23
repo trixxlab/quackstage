@@ -42,7 +42,6 @@ const MAX_INPUT_DELAY_FRAMES := 900
 const INPUT_STEP_TIMEOUT_MS := 250
 const DEFAULT_WAIT_MS := 5000
 const MAX_WAIT_MS := 30000
-const BUTTON_SEARCH_MS := 5000
 const MAX_CAPTION_NODES := 48
 const MAX_MONITOR_SAMPLES := 2000
 const LOG_INTERVAL_MS := 100
@@ -2011,34 +2010,48 @@ func _shows_text(node: Node, text: String, captions: PackedStringArray, query: S
 
 # Click the way a player does: move the pointer over the button, check that the
 # button is what lies under it, press, release, and confirm that it reacted.
-# Every page of the scene is searched, one per frame.
 func _click_button_by_text(params: Dictionary) -> Dictionary:
 	if _playing_input: return _error("Another input sequence is playing")
 	var wanted := str(params.get("text", ""))
 	if wanted.is_empty(): return _error("text must not be empty")
-	var page := params.duplicate()
-	var started := Time.get_ticks_msec()
+	if get_tree().current_scene == null: return _error("Running game has no current scene")
 	var blocked := ""
-	while true:
-		var found := _find_ui_elements(page)
-		if found.has("__error__"): return found
-		for item in found.elements:
-			var button := get_node_or_null(NodePath(item.path)) as BaseButton
-			if button == null or button.disabled: continue
-			var captions := PackedStringArray(item.get("labels", []))
-			if wanted not in _readable_texts(button, item.text, captions): continue
-			_playing_input = true
-			var problem: String = await _press_button(button, item)
-			_playing_input = false
-			if problem.is_empty(): return {"clicked": true, "path": item.path, "text": wanted, "position": item.click_position}
-			if blocked.is_empty(): blocked = problem
-		if found.next_cursor == null: break
-		page["cursor"] = found.next_cursor
-		if Time.get_ticks_msec() - started > BUTTON_SEARCH_MS:
-			if not blocked.is_empty(): return _error(blocked)
-			return _error("Visible enabled button text was not found yet; retry click_button_by_text with cursor=%s" % found.next_cursor)
-		await get_tree().process_frame
+	for button in await _buttons_showing(wanted, _main_thread_budget_ms(params)):
+		if not is_instance_valid(button) or not button.is_visible_in_tree() or button.disabled: continue
+		var item := {"path": str(button.get_path())}
+		var target := _click_target(button)
+		if not target.is_empty(): item["click_position"] = target.position
+		if target.get("window_id", 0) != 0: item["window_id"] = target.window_id
+		_playing_input = true
+		var problem: String = await _press_button(button, item)
+		_playing_input = false
+		if problem.is_empty(): return {"clicked": true, "path": item.path, "text": wanted, "position": item.click_position}
+		if blocked.is_empty(): blocked = problem
 	return _error(blocked if not blocked.is_empty() else "Visible enabled button text was not found")
+
+
+# Search the whole scene in tree order. A big game holds tens of thousands of
+# nodes, so give the frame back each time the budget is spent.
+func _buttons_showing(wanted: String, budget_ms: int) -> Array:
+	var matches := []
+	var pending := [get_tree().current_scene]
+	var started_usec := Time.get_ticks_usec()
+	var visited := 0
+	while not pending.is_empty():
+		# Untyped: the game may free a waiting node between two frames.
+		var node = pending.pop_back()
+		if not is_instance_valid(node): continue
+		if node is BaseButton and not node.disabled and node.is_visible_in_tree():
+			var text := str(node.get("text")) if _has_property(node, "text") else ""
+			if wanted in _readable_texts(node, text, _button_captions(node)): matches.append(node)
+		var children: Array = node.get_children()
+		children.reverse()
+		pending.append_array(children)
+		visited += 1
+		if visited % 64 == 0 and _budget_expired(started_usec, budget_ms):
+			await get_tree().process_frame
+			started_usec = Time.get_ticks_usec()
+	return matches
 
 
 # Return an empty string on success, otherwise why a player could not click it.
