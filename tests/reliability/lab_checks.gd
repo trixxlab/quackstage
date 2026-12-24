@@ -27,6 +27,26 @@ func collect() -> void:
 	bag.content.deep.weight += coins
 	get_parent().get_node("Score").text = names[coins]
 """
+const TITLE := """extends Control
+
+var started := 0
+var width := 0.0
+
+
+func _ready() -> void:
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	if "--skip-title" in OS.get_cmdline_user_args(): started = 2
+	var start := Button.new()
+	start.text = "Start"
+	start.position = Vector2(700, 400)
+	start.size = Vector2(120, 40)
+	start.pressed.connect(func(): started = 1)
+	add_child(start)
+
+
+func _process(_delta: float) -> void:
+	width = get_viewport_rect().size.x
+"""
 const GAME := """[gd_scene load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://lab_hero.gd" id="1"]
@@ -58,6 +78,7 @@ func run(test) -> void:
 	await _write("res://lab_hero.gd", HERO)
 	await _write("res://lab.tscn", GAME)
 	await _check_play()
+	await _check_bot()
 	await _check_history()
 	await _check_compare()
 	await _check_variants()
@@ -106,6 +127,20 @@ func _check_diff() -> void:
 		tried[0] += candidates.size()
 		return candidates.find_custom(func(list): return 7 in list and 31 in list))
 	t.check("the smallest failing set is found", found == [7, 31], [found, tried])
+
+
+# "It held" must not hide a bot that never left the title screen.
+func _check_bot() -> void:
+	await _write("res://lab_title.gd", TITLE)
+	await _write("res://lab_title.tscn", '[gd_scene load_steps=2 format=3]\n\n[ext_resource type="Script" path="res://lab_title.gd" id="1"]\n\n[node name="Title" type="Control"]\nscript = ExtResource("1")\n')
+	var wanted := {"scene": "res://lab_title.tscn", "seconds": 10, "games": 2, "measure": {"started": {"node": ".", "property": "started"}, "width": {"node": ".", "property": "width"}}}
+	var clicked := await _ask("lab_play", wanted.merged({"bot": {"actions": [], "mouse": true}}))
+	t.check("the bot finds the buttons and names them", clicked.get("verdict") == "passed" and clicked.get("bot", {}).get("buttons", {}).get("Start", 0) > 0, clicked)
+	t.check("its clicks reach them, even when the game sets its window mode", clicked.get("measures", {}).get("started", 0) == 1 and clicked.measures.width > 1000, clicked)
+	var skipped := await _ask("lab_play", wanted.merged({"arguments": ["--skip-title"], "events": []}))
+	t.check("the game reads the arguments", skipped.get("measures", {}).get("started", 0) == 2, skipped)
+	var refused := await _ask("lab_play", {"seconds": 1, "arguments": ["--dcc-lab=x"]})
+	t.check("the argument of the Labo is refused", "reserved" in str(refused), refused)
 
 
 func _check_play() -> void:

@@ -419,7 +419,7 @@ CATEGORIES = {
         ("assert_node_state", "Assert runtime node existence and properties."),
         ("assert_screen_text", "Assert visible runtime text."),
         ("compare_screenshots", "Compare two PNGs using bounded pixel sampling."),
-        ("run_stress_test", "Sample runtime performance for a bounded frame count."),
+        ("run_stress_test", "Measure the real time between frames: average, worst and percentiles."),
         ("get_test_report", "Return the latest runtime test report."),
         (
             "run_project_tests",
@@ -674,7 +674,15 @@ LAB_CHANGES = {
     },
     "description": "Values given to nodes when the scene starts.",
 }
+LAB_ARGUMENTS = {
+    "type": "array",
+    "maxItems": 20,
+    "items": {"type": "string", "minLength": 1, "maxLength": 200},
+    "description": "What the game reads with OS.get_cmdline_user_args(), such as a way to skip "
+    "its menus.",
+}
 LAB_SCENARIO = {
+    "arguments": LAB_ARGUMENTS,
     "scene": {**PATH, "description": "Scene to play. Default: the main scene."},
     "seconds": {
         "type": "number",
@@ -734,7 +742,11 @@ LAB_SCENARIO = {
                 "items": STRING,
                 "description": "Input actions it may use.",
             },
-            "mouse": {"type": "boolean", "description": "Whether it clicks at random places."},
+            "mouse": {
+                "type": "boolean",
+                "description": "Whether it clicks: half of the time on a button, otherwise "
+                "anywhere. The answer lists the buttons that it clicked.",
+            },
         },
     },
     "set": LAB_CHANGES,
@@ -925,6 +937,7 @@ CHECK_SINCE = {
 }
 CHECK_PLACES = {"type": "array", "maxItems": 100, "items": STRING}
 CHECK_SCENARIO = {
+    "arguments": LAB_ARGUMENTS,
     **{key: LAB_SCENARIO[key] for key in ("events", "set", "wait_s")},
     "seconds": {
         "type": "number",

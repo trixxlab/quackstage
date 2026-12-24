@@ -487,7 +487,10 @@ func _play_scene(params: Dictionary) -> Dictionary:
 	if mode == "main": EditorInterface.play_main_scene()
 	elif mode == "current": EditorInterface.play_current_scene()
 	elif mode == "custom":
-		var checked := _existing_path(params.get("path", ""), ["tscn", "scn"])
+		# Both names are declared, so both are accepted.
+		var wanted := str(params.get("path", params.get("scene_path", "")))
+		if wanted.is_empty(): return _error("mode custom needs scene_path")
+		var checked := _existing_path(wanted, ["tscn", "scn"])
 		if checked.has("error"): return _error(checked.error)
 		EditorInterface.play_custom_scene(checked.path)
 	else: return _error("mode must be main, current, or custom")

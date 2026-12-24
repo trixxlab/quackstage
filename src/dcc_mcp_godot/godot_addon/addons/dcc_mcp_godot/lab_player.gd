@@ -12,6 +12,7 @@ const State = preload("res://addons/dcc_mcp_godot/lab_state.gd")
 
 const ARGUMENT := "--dcc-lab="
 const FPS := 60
+const SMALLEST_SCREEN := 100
 const LATE_FRAMES := 180
 const KEPT_ERRORS := 8
 const KEPT_DIFFERENCES := 60
@@ -34,6 +35,11 @@ var _differences: Array[Dictionary] = []
 var _different := {}
 # Values whose place does not exist yet: many games build themselves while running.
 var _late := []
+# What the bot clicked: how many times, and which buttons.
+var _bot_clicks := 0
+var _bot_buttons := {}
+var _bot_aim := Vector2.INF
+var _game_screen := Vector2i.ZERO
 # Added to the result by the checks (check_worker.gd).
 var _extra := {}
 
@@ -51,7 +57,8 @@ func _init() -> void:
 
 func _initialize() -> void:
 	if not _result.is_empty(): return
-	root.size = Vector2i(ProjectSettings.get_setting("display/window/size/viewport_width"), ProjectSettings.get_setting("display/window/size/viewport_height"))
+	_game_screen = Vector2i(ProjectSettings.get_setting("display/window/size/viewport_width"), ProjectSettings.get_setting("display/window/size/viewport_height"))
+	root.size = _game_screen
 	var packed := load(_job.scene) as PackedScene
 	var scene := packed.instantiate() if packed != null else null
 	_read_errors()
@@ -102,6 +109,9 @@ func _finalize() -> void:
 func _on_frame() -> void:
 	if not _result.is_empty(): return
 	_frame += 1
+	# Without a screen, a game that sets its window mode is given a window of
+	# 64 pixels: its interface shrinks and every click misses.
+	if root.size.x < SMALLEST_SCREEN: root.size = _game_screen
 	_read_errors()
 	if not _late.is_empty() and current_scene != null: _set_late()
 	if _result.is_empty() and current_scene != null:
@@ -114,7 +124,9 @@ func _on_frame() -> void:
 		if _result.is_empty(): _at_end()
 		return
 	while _next_event < _job.events.size() and int(_job.events[_next_event].frame) <= _frame:
-		var event := Recorder.build(_job.events[_next_event])
+		var item: Dictionary = _job.events[_next_event]
+		if item.type == "mouse_click": item = _aimed(item)
+		var event := Recorder.build(item)
 		_next_event += 1
 		if event == null: continue
 		Input.parse_input_event(event)
@@ -126,6 +138,43 @@ func _at_end() -> void:
 	_finish("passed", {})
 
 
+# The click of the bot, on a button when it looks for one. The release goes
+# where the press went, or the button would never notice it.
+func _aimed(item: Dictionary) -> Dictionary:
+	if bool(item.params.get("pressed", true)):
+		_bot_clicks += 1
+		_bot_aim = Vector2.INF
+		if item.has("aim"):
+			var buttons := []
+			_find_buttons(root, buttons)
+			if not buttons.is_empty():
+				var button: BaseButton = buttons[mini(int(item.aim * buttons.size()), buttons.size() - 1)]
+				_bot_aim = root.get_final_transform() * (button.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, button.size)).get_center()
+				var caption := _caption(button)
+				_bot_buttons[caption] = _bot_buttons.get(caption, 0) + 1
+	if not _bot_aim.is_finite(): return item
+	item = item.duplicate(true)
+	item.params.position = [_bot_aim.x, _bot_aim.y]
+	return item
+
+
+func _find_buttons(node: Node, found: Array) -> void:
+	if node is BaseButton and not node.disabled and node.is_visible_in_tree() and node.get_viewport() == root and node.mouse_filter != Control.MOUSE_FILTER_IGNORE:
+		if Rect2(Vector2.ZERO, root.get_visible_rect().size).has_point((node.get_global_transform_with_canvas() * Rect2(Vector2.ZERO, node.size)).get_center()): found.append(node)
+	for child in node.get_children(): _find_buttons(child, found)
+
+
+static func _caption(button: BaseButton) -> String:
+	var text := str(button.get("text")) if "text" in button else ""
+	if text.is_empty():
+		for label in button.find_children("*", "Label", true, false):
+			if not label.text.is_empty():
+				text = label.text
+				break
+	if text.is_empty(): text = button.tooltip_text
+	return text.replace("\n", " ").left(40) if not text.is_empty() else "(%s)" % button.get_class()
+
+
 func _finish(status: String, failure: Dictionary) -> void:
 	if not _result.is_empty(): return
 	_result = {
@@ -135,6 +184,8 @@ func _finish(status: String, failure: Dictionary) -> void:
 		"measures": _measures,
 		"errors": _errors,
 		"errors_watched": _log != null,
+		"clicks": _bot_clicks,
+		"touched": _bot_buttons,
 	}
 	_result.merge(_extra)
 	if not failure.is_empty(): _result.failure = failure.merged({"frame": _frame, "time": _result.time})

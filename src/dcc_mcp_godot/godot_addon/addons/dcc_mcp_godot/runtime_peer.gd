@@ -3,6 +3,8 @@ extends Node
 const MAX_DEPTH := 16
 const MAX_RESULTS := 500
 const MAX_FRAMES := 120
+const MAX_SHOWN_BUTTONS := 20
+const Metrics = preload("res://addons/dcc_mcp_godot/director_metrics.gd")
 const DEFAULT_PAGE_SIZE := 64
 const MAX_PAGE_SIZE := 128
 const DEFAULT_MAIN_THREAD_BUDGET_MS := 40
@@ -33,7 +35,7 @@ const LogSupport = preload("res://addons/dcc_mcp_godot/log_support.gd")
 const InputRecorder = preload("res://addons/dcc_mcp_godot/input_recorder.gd")
 # These actions span several frames. Their answer is sent when they finish.
 const MULTI_FRAME_ACTIONS := [
-	"simulate_sequence", "replay_recording", "wait_for_node", "click_button_by_text",
+	"simulate_sequence", "replay_recording", "wait_for_node", "click_button_by_text", "run_stress_test",
 	"monitor_properties", "run_test_scenario",
 ]
 const INPUT_TYPES := ["action", "key", "mouse_click", "mouse_move"]
@@ -175,6 +177,7 @@ func _execute_multi_frame(action: String, params: Dictionary) -> Dictionary:
 		"click_button_by_text": return await _click_button_by_text(params)
 		"monitor_properties": return await _monitor_properties(params)
 		"run_test_scenario": return await _run_test_scenario(params)
+		"run_stress_test": return await _run_stress_test(params) if _director == null else _ask_director(params)
 	return _execute(action, params)
 
 
@@ -215,7 +218,7 @@ func _execute(action: String, params: Dictionary) -> Dictionary:
 		"move_to": return _move_to(params)
 		"assert_node_state": return _assert_node_state(params)
 		"assert_screen_text": return _assert_screen_text(params)
-		"run_stress_test": return _run_stress_test(params)
+		"run_stress_test": return _ask_director(params)
 		"get_test_report": return _last_test_report
 		"get_performance_monitors": return _get_performance_monitors()
 		_: return _error("Unknown runtime action: %s" % action)
@@ -1937,7 +1940,9 @@ func _find_ui_elements(params: Dictionary) -> Dictionary:
 	var text_query := str(params.get("text", "")).to_lower()
 	var elements: Array[Dictionary] = []
 	var nodes_scanned := 0
-	while nodes_scanned < max_nodes and (nodes_scanned == 0 or not _budget_expired(started_usec, budget_ms)):
+	# An interface often comes after thousands of nodes of scenery. An empty page
+	# teaches nothing, so go on until something is found or the time is spent.
+	while (nodes_scanned < max_nodes or elements.is_empty()) and (nodes_scanned == 0 or not _budget_expired(started_usec, budget_ms)):
 		var node := _node_at_cursor(root, cursor)
 		if node == null: return _error("Runtime UI cursor no longer identifies a node")
 		if node is Control and node.is_visible_in_tree():
@@ -2027,7 +2032,22 @@ func _click_button_by_text(params: Dictionary) -> Dictionary:
 		_playing_input = false
 		if problem.is_empty(): return {"clicked": true, "path": item.path, "text": wanted, "position": item.click_position}
 		if blocked.is_empty(): blocked = problem
-	return _error(blocked if not blocked.is_empty() else "Visible enabled button text was not found")
+	if not blocked.is_empty(): return _error(blocked)
+	var shown := await _visible_captions(_main_thread_budget_ms(params))
+	return _error("Visible enabled button text was not found. Buttons on screen: %s" % ("none" if shown.is_empty() else ", ".join(shown)))
+
+
+# What the caller could have asked for, so that the next call is the right one.
+func _visible_captions(budget_ms: int) -> PackedStringArray:
+	var shown := PackedStringArray()
+	for button in await _buttons_showing("", budget_ms):
+		var text := str(button.get("text")) if _has_property(button, "text") else ""
+		var texts := _readable_texts(button, text, _button_captions(button))
+		if texts.is_empty(): continue
+		var caption := "\"%s\"" % texts[0].left(40)
+		if caption not in shown: shown.append(caption)
+		if shown.size() >= MAX_SHOWN_BUTTONS: break
+	return shown
 
 
 # Search the whole scene in tree order. A big game holds tens of thousands of
@@ -2043,7 +2063,7 @@ func _buttons_showing(wanted: String, budget_ms: int) -> Array:
 		if not is_instance_valid(node): continue
 		if node is BaseButton and not node.disabled and node.is_visible_in_tree():
 			var text := str(node.get("text")) if _has_property(node, "text") else ""
-			if wanted in _readable_texts(node, text, _button_captions(node)): matches.append(node)
+			if wanted.is_empty() or wanted in _readable_texts(node, text, _button_captions(node)): matches.append(node)
 		var children: Array = node.get_children()
 		children.reverse()
 		pending.append_array(children)
@@ -2177,25 +2197,44 @@ func _run_test_scenario(params: Dictionary) -> Dictionary:
 	return _last_test_report
 
 
-func _run_stress_test(params: Dictionary) -> Dictionary:
+# The Director has been watching every frame: it answers at once.
+func _ask_director(params: Dictionary) -> Dictionary:
 	if _director_session != null and params.has("director"):
 		var response := _director_session.request(params.director, get_tree().current_scene)
-		if response.has("__error__"):
-			return response
+		if response.has("__error__"): return response
 		_last_test_report = {"status": "director", "director": response}
 		return _last_test_report
 	var frames := clampi(int(params.get("frames", 60)), 1, MAX_FRAMES)
-	var metrics := _get_performance_monitors()
-	_last_test_report = {"status": "sampled", "frames_requested": frames, "metrics": metrics, "note": "Metrics are sampled from the current frame; use repeated calls for a time series."}
+	_last_test_report = {"status": "sampled", "frames_requested": frames, "metrics": _get_performance_monitors(), "note": "metrics describe the current frame."}
 	if _director != null:
 		_last_test_report["window"] = _director.window(frames)
-		_last_test_report["note"] = "Metrics describe the current frame. The window contains completed wall-time frame intervals."
+		_last_test_report["note"] = "metrics describe the current frame. The window contains completed wall-time frame intervals."
+	return _last_test_report
+
+
+func _run_stress_test(params: Dictionary) -> Dictionary:
+	var frames := clampi(int(params.get("frames", 60)), 1, MAX_FRAMES)
+	var intervals: Array[float] = []
+	var before := -1
+	var started := Time.get_ticks_msec()
+	# A frozen game must not hold the answer: what was measured is given.
+	while intervals.size() < frames and Time.get_ticks_msec() - started < MAX_WAIT_MS:
+		await get_tree().process_frame
+		var now := Time.get_ticks_usec()
+		if before >= 0: intervals.append((now - before) / 1000.0)
+		before = now
+	var measured := Metrics.summarize(intervals)
+	measured.erase("worst_index")
+	for name in measured:
+		if measured[name] is float: measured[name] = snappedf(measured[name], 0.01)
+	_last_test_report = {"status": "measured", "frames_requested": frames, "frames_measured": intervals.size(), "frame_times": measured, "metrics": _get_performance_monitors(), "note": "frame_times are real intervals between frames, vertical sync included. metrics describe the last frame."}
 	return _last_test_report
 
 
 func _get_performance_monitors() -> Dictionary:
 	var monitors := {}
-	for monitor in range(Performance.MONITOR_MAX): monitors[str(monitor)] = Performance.get_monitor(monitor)
+	for name in ClassDB.class_get_enum_constants("Performance", "Monitor"):
+		if name != "MONITOR_MAX": monitors[name.to_lower()] = Performance.get_monitor(ClassDB.class_get_integer_constant("Performance", name))
 	return {"fps": Engine.get_frames_per_second(), "frame": Engine.get_process_frames(), "monitors": monitors}
 
 

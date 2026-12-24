@@ -109,11 +109,11 @@ func _launch(run: Run) -> bool:
 	if file == null: return false
 	file.store_var(run.job)
 	file.close()
-	var arguments := (_window_arguments() if run.job.get("window", false) else ["--headless"]) + [
+	var arguments: Array = (_window_arguments() if run.job.get("window", false) else ["--headless"]) + [
 		"--path", ProjectSettings.globalize_path("res://").trim_suffix("/"),
 		"--fixed-fps", str(FPS), "--log-file", run.folder.path_join("godot.log"),
 		"--script", run.job.get("script", PLAYER), "--", "--dcc-lab=" + path,
-	]
+	] + run.job.get("arguments", [])
 	return _start(run, OS.get_executable_path(), arguments)
 
 

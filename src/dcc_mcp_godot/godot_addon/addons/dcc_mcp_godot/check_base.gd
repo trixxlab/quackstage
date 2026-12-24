@@ -26,10 +26,17 @@ func out_of_time() -> bool:
 
 # `values` fill the sentence of this check in check_text.gd.
 func add(id: String, file: String, line := 0, values := [], node := "", severity := "") -> void:
-	if findings.size() >= MAX_FINDINGS: return
+	if findings.size() >= MAX_FINDINGS or not is_wanted(file): return
 	var finding := {"id": id, "file": file, "line": line, "values": values, "node": node}
 	if not severity.is_empty(): finding.severity = severity
 	findings.append(finding)
+
+
+# The whole project is read to know what exists, but only the files that the
+# caller asked for may be reported.
+func is_wanted(file: String) -> bool:
+	var paths: Array = job.get("paths", [])
+	return paths.is_empty() or paths.any(func(wanted): return file == wanted or file.begins_with(wanted.trim_suffix("/") + "/"))
 
 
 func files_of(extensions: Array) -> Array:

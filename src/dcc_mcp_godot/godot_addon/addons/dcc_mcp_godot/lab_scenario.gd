@@ -12,6 +12,8 @@ const MAX_SEEDS := 16
 const DEFAULT_SEEDS := 4
 const MAX_EVENTS := 1000
 const MAX_RULES := 20
+const MAX_ARGUMENTS := 20
+const MAX_ARGUMENT_LENGTH := 200
 const OPERATORS := ["==", "!=", ">", ">=", "<", "<=", "exists", "missing"]
 const MOMENTS := ["always", "once", "end"]
 const EVENT_TYPES := ["key", "mouse_click", "mouse_move", "action"]
@@ -36,10 +38,20 @@ static func parse(params: Dictionary) -> Dictionary:
 		"allow_errors": bool(params.get("allow_errors", false)), "may_quit": bool(params.get("may_quit", false)),
 		"shrink": bool(params.get("shrink", true)), "score": {},
 	}
-	for step in [_parse_events(params), _parse_bot(params), _parse_changes(params.get("set", []), "set"), _parse_rules(params), _parse_measures(params)]:
+	for step in [_parse_arguments(params), _parse_events(params), _parse_bot(params), _parse_changes(params.get("set", []), "set"), _parse_rules(params), _parse_measures(params)]:
 		if step.has("error"): return step
 		value.merge(step)
 	return value
+
+
+# What the game reads with OS.get_cmdline_user_args(), such as a way to skip its menus.
+static func _parse_arguments(params: Dictionary) -> Dictionary:
+	var given = params.get("arguments", [])
+	if not given is Array or given.size() > MAX_ARGUMENTS: return _error("arguments must be a list of at most %d texts" % MAX_ARGUMENTS)
+	for item in given:
+		if not item is String or item.is_empty() or item.length() > MAX_ARGUMENT_LENGTH: return _error("arguments must be texts of 1 to %d characters" % MAX_ARGUMENT_LENGTH)
+		if item.begins_with("--dcc-lab"): return _error("--dcc-lab is reserved for the Labo")
+	return {"arguments": given.duplicate()}
 
 
 static func _error(text: String) -> Dictionary:
@@ -202,12 +214,15 @@ static func events_for(scenario: Dictionary, number: int) -> Array:
 		var index := random.randi_range(0, scenario.bot.size() - 1)
 		var held := random.randi_range(2, 45)
 		var place := [roundf(random.randf() * width), roundf(random.randf() * height)]
+		var aim := random.randf()
 		if frame > int(free_at.get(index, 0)):
 			free_at[index] = frame + held
 			for pressed in [true, false]:
 				var input: Dictionary = scenario.bot[index].duplicate(true)
 				input.params.pressed = pressed
 				if input.type == "mouse_click": input.params.position = place
+				# Half of the clicks look for a button, which only the game can place.
+				if input.type == "mouse_click" and aim < 0.5: input.aim = aim * 2.0
 				input.frame = frame if pressed else frame + held
 				input.order = events.size()
 				events.append(input)

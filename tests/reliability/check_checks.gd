@@ -269,6 +269,8 @@ func _check_what_is_new() -> void:
 	var fresh: Array = lab.job.findings.filter(func(item): return item.new)
 	t.check("a script that does not compile is found", _has("script_error", "res://check_hero.gd", "", "error") and _found("script_error")[0].line == 30, _found("script_error"))
 	t.check("new problems are told from old ones", fresh.size() == 2 and result.get("new") == 2 and result.findings[0].new and result.has("compared_with"), fresh)
+	var elsewhere: Dictionary = await t.ask("check_project", {"areas": ["code"], "paths": ["res://levels"], "since": "none"}, 40000)
+	t.check("`paths` keeps the rest of the project out of the answer", elsewhere.get("status") == "done" and lab.job.findings.all(func(item): return item.file.begins_with("res://levels/")), lab.job.findings)
 	await _check_guard()
 
 

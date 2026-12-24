@@ -16,7 +16,7 @@ const PHONES := [["phone 2400×1080", 2400, 1080, 2.6], ["tablet 2048×1536", 20
 
 
 static func parse(params: Dictionary) -> Dictionary:
-	var scenario := Scenario.parse({"seconds": params.get("seconds", PLAY_S), "games": 1, "events": params.get("events", []), "set": params.get("set", [])}.merged({"scene": params.scene} if params.has("scene") else {}))
+	var scenario := Scenario.parse({"seconds": params.get("seconds", PLAY_S), "games": 1, "arguments": params.get("arguments", []), "events": params.get("events", []), "set": params.get("set", [])}.merged({"scene": params.scene} if params.has("scene") else {}))
 	if scenario.has("error"): return scenario
 	var scenes = params.get("scenes", [])
 	if not scenes is Array or not scenes.all(func(path): return path is String and path.begins_with("res://") and path.get_extension() in ["tscn", "scn"]): return {"error": "scenes must be a list of .tscn files of the project"}
@@ -25,7 +25,7 @@ static func parse(params: Dictionary) -> Dictionary:
 	var languages = params.get("languages", [])
 	if not languages is Array: return {"error": "languages must be a list"}
 	return {
-		"scene": scenario.scene, "scenes": scenes, "alone": params.has("scene") or not scenes.is_empty(), "frames": scenario.frames, "events": scenario.events, "set": scenario.set,
+		"scene": scenario.scene, "arguments": scenario.arguments, "scenes": scenes, "alone": params.has("scene") or not scenes.is_empty(), "frames": scenario.frames, "events": scenario.events, "set": scenario.set,
 		"window": bool(params.get("window", false)), "sizes": sizes, "languages": languages, "long_texts": bool(params.get("long_texts", true)), "since": str(params.get("since", "")),
 	}
 
@@ -103,7 +103,7 @@ static func _job(wanted: Dictionary, version: Dictionary, scene: String, looks: 
 	var main: bool = scene == wanted.scene
 	return {
 		"script": SCRIPT, "scene": scene, "seed": 1, "packs": version.packs, "settings": version.settings, "frames": wanted.frames,
-		"events": wanted.events if main else [], "set": wanted.set if main else [], "expect": [], "measure": {}, "allow_errors": true, "may_quit": false, "trace": "", "compare": false,
+		"arguments": wanted.arguments, "events": wanted.events if main else [], "set": wanted.set if main else [], "expect": [], "measure": {}, "allow_errors": true, "may_quit": false, "trace": "", "compare": false,
 		"window": wanted.window, "looks": looks, "languages": wanted.languages, "long_texts": wanted.long_texts, "pad_level": "warning" if _plays_with_pad() else "info", "map": map,
 		"limit_ms": LIMIT_MS + wanted.frames * 35,
 	}

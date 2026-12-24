@@ -18,12 +18,12 @@ const FALLS := "position\\.y\\s*[<>]"
 
 
 static func parse(params: Dictionary) -> Dictionary:
-	var scenario := Scenario.parse({"seconds": params.get("seconds", WARM_UP_S), "games": 1, "events": params.get("events", []), "set": params.get("set", [])}.merged({"scene": params.scene} if params.has("scene") else {}))
+	var scenario := Scenario.parse({"seconds": params.get("seconds", WARM_UP_S), "games": 1, "arguments": params.get("arguments", []), "events": params.get("events", []), "set": params.get("set", [])}.merged({"scene": params.scene} if params.has("scene") else {}))
 	if scenario.has("error"): return scenario
 	var worlds := int(params.get("worlds", 0))
 	if worlds < 0 or worlds > MAX_WORLDS: return {"error": "worlds must be between 1 and %d" % MAX_WORLDS}
 	var value := {
-		"scene": scenario.scene, "frames": scenario.frames, "events": scenario.events, "set": scenario.set, "worlds": worlds, "player": str(params.get("player", "")),
+		"scene": scenario.scene, "arguments": scenario.arguments, "frames": scenario.frames, "events": scenario.events, "set": scenario.set, "worlds": worlds, "player": str(params.get("player", "")),
 		"speed": float(params.get("speed", 0)), "jump_height": float(params.get("jump_height", -1)), "step": float(params.get("step", 0)), "since": str(params.get("since", "")), "seed_into": {},
 	}
 	for name in ["targets", "starts", "ignore"]:
@@ -90,7 +90,7 @@ static func _job(wanted: Dictionary, version: Dictionary, number: int, falls: bo
 	if not wanted.seed_into.is_empty(): early.append({"node": str(wanted.seed_into.node), "property": str(wanted.seed_into.property), "value": number})
 	return {
 		"script": SCRIPT, "scene": wanted.scene, "seed": number, "packs": version.packs, "settings": version.settings, "frames": wanted.frames,
-		"events": wanted.events, "early": early, "set": wanted.set, "expect": [], "measure": {}, "allow_errors": true, "may_quit": false, "trace": "", "compare": false,
+		"arguments": wanted.arguments, "events": wanted.events, "early": early, "set": wanted.set, "expect": [], "measure": {}, "allow_errors": true, "may_quit": false, "trace": "", "compare": false,
 		"player": wanted.player, "speed": wanted.speed, "jump_height": wanted.jump_height, "step": wanted.step, "targets": wanted.targets, "starts": wanted.starts, "ignore": wanted.ignore,
 		"falls_handled": falls, "map": map, "work_ms": WORK_MS, "limit_ms": WORK_MS + 30000 + wanted.frames * 35,
 	}

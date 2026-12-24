@@ -49,6 +49,9 @@ const GUARD_PAUSE_MS := 2500
 const MARGIN_FRAMES := 120
 const TEXT_FILES := ["gd", "tscn", "tres", "cfg", "json", "txt", "csv", "gdshader", "gdshaderinc", "godot", "md", "xml", "yaml", "yml", "ini"]
 const SETTINGS_FILE := "res://project.godot"
+const IMPORT_MS := 180000
+const QUIET_FRAMES := 3
+const MAX_TOUCHED := 20
 
 # The running experiment, or the last one.
 var job := {}
@@ -284,7 +287,7 @@ func _plays(scenario: Dictionary, version: Dictionary) -> Array:
 func _play_of(scenario: Dictionary, version: Dictionary, number: int) -> Dictionary:
 	return {
 		"seed": number, "packs": version.packs, "settings": version.settings,
-		"scene": scenario.scene, "frames": scenario.frames, "events": Scenario.events_for(scenario, number),
+		"scene": scenario.scene, "arguments": scenario.arguments, "frames": scenario.frames, "events": Scenario.events_for(scenario, number),
 		"set": scenario.set, "expect": scenario.expect, "measure": scenario.measure,
 		"allow_errors": scenario.allow_errors, "may_quit": scenario.may_quit, "trace": "", "compare": false,
 	}
@@ -306,7 +309,29 @@ func _summary(scenario: Dictionary, plays: Array, results: Array) -> Dictionary:
 	var value := {"verdict": "passed" if failures.is_empty() else "failed", "passed": passed, "of": results.size(), "seconds_played": snappedf(results.reduce(func(sum, result): return sum + float(result.get("time", 0)), 0.0), 0.1)}
 	if not failures.is_empty(): value.failures = failures
 	if not scenario.measure.is_empty(): value.measures = _average(results)
+	var touched := _touched(scenario, results)
+	if not touched.is_empty(): value.bot = touched
 	if results.any(func(result): return result.get("errors_watched") == false): value.note = "This Godot cannot report script errors to the Labo (4.5 or newer is needed): only the rules were checked."
+	return value
+
+
+# "It held" means little when the bot stayed on the title screen: say what it
+# clicked, the most used buttons first.
+static func _touched(scenario: Dictionary, results: Array) -> Dictionary:
+	if scenario.events != null: return {}
+	var buttons := {}
+	var clicks := 0
+	for result in results:
+		clicks += int(result.get("clicks", 0))
+		for name in result.get("touched", {}): buttons[name] = buttons.get(name, 0) + result.touched[name]
+	if clicks == 0: return {}
+	var names := buttons.keys()
+	names.sort_custom(func(left, right): return buttons[left] > buttons[right])
+	var shown := {}
+	for name in names.slice(0, MAX_TOUCHED): shown[name] = buttons[name]
+	var value := {"clicks": clicks, "buttons": shown}
+	if names.size() > MAX_TOUCHED: value.more_buttons = names.size() - MAX_TOUCHED
+	if names.is_empty(): value.note = "The bot met no button. Check with `measure` that the game had really started, or give `arguments`, `set` or `events` that start it."
 	return value
 
 
@@ -347,12 +372,27 @@ static func _events_shown(events: Array) -> Array:
 
 # Record the project as it is now, unsaved scenes included.
 func _present(current: Dictionary) -> Dictionary:
+	if not await _imported(): return {"problem": "Godot is still importing the project: try again when it is done"}
 	while _checkpoints.busy: await _checkpoints.finished
 	_checkpoints.begin(Text.get_text("checkpoint_lab"), "lab")
 	var result: Dictionary = await _checkpoints.finished
 	if result.has("error"): return {"problem": "The project could not be recorded: %s" % result.error}
 	current.disk = _checkpoints.files_of(_checkpoints.points.back())
 	return _version(current, current.disk)
+
+
+# A game started during an import finds models and sounds that do not exist yet,
+# and fails for a reason that is not in the project.
+func _imported() -> bool:
+	var files := EditorInterface.get_resource_filesystem()
+	var tree := Engine.get_main_loop() as SceneTree
+	var stop := Time.get_ticks_msec() + IMPORT_MS
+	var quiet := 0
+	while quiet < QUIET_FRAMES:
+		if Time.get_ticks_msec() > stop: return false
+		await tree.process_frame
+		quiet = 0 if files.is_scanning() or (files.has_method("is_importing") and files.call("is_importing")) else quiet + 1
+	return true
 
 
 # What a hidden game needs to play these files instead of those on disk:

@@ -1,7 +1,7 @@
 ---
 name: godot-testing-qa
 description: >-
-  Domain skill — Run a sequence of runtime actions and assertions. Assert runtime node existence and properties. Assert visible runtime text. Compare two PNGs using bounded pixel sampling. Sample runtime performance for a bounded frame count. Return the latest runtime test report. Headlessly run a project's installed GUT or gdUnit4 unit-test suite and return bounded structured results with failed assertions. Discover and run res://tests/test_*.gd GDScript suites in the open editor and return structured per-suite and per-test results. Gate collision acceptance on saved-scene physics and exploratory playtests.
+  Domain skill — Run a sequence of runtime actions and assertions. Assert runtime node existence and properties. Assert visible runtime text. Compare two PNGs using bounded pixel sampling. Measure the real time between frames: average, worst and percentiles. Return the latest runtime test report. Headlessly run a project's installed GUT or gdUnit4 unit-test suite and return bounded structured results with failed assertions. Discover and run res://tests/test_*.gd GDScript suites in the open editor and return structured per-suite and per-test results. Gate collision acceptance on saved-scene physics and exploratory playtests.
 license: MIT
 compatibility: "Godot 4.4+; dcc-mcp-core 0.19+"
 allowed-tools: "python"

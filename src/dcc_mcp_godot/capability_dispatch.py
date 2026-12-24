@@ -5,6 +5,7 @@ from __future__ import annotations
 import difflib
 import secrets
 import threading
+import time
 from contextvars import ContextVar, copy_context
 from typing import Any
 
@@ -45,6 +46,10 @@ BATCH_COMMANDS = (
 )
 MAX_BATCH_COMMANDS = 100
 
+# Keep in sync with runtime_peer.gd.
+DEFAULT_WAIT_MS = 5000
+MAX_WAIT_MS = 30000
+
 # Answers of Director Studio (studio.gd). They are decisions of the user, not
 # failures, so the caller must not work around them or try again on its own.
 STUDIO_ANSWERS = {
@@ -56,6 +61,19 @@ STUDIO_ANSWERS = {
     -32011: ("refused_by_user", "Do not retry. Ask the user what they prefer."),
     -32012: ("stopped_by_user", "Make no further Godot call until the user says to resume."),
     -32013: ("not_started", "Nothing was changed. Send the same call again."),
+}
+
+
+# Godot understood the call and answered no. The reason is in the message: a
+# Python traceback would only bury it under forty lines that never help.
+NO_RUNNING_GAME = -32001
+HOST_ANSWERS = {
+    -32000: ("refused_by_godot", "Correct the parameters named in the message, then try again."),
+    NO_RUNNING_GAME: (
+        "no_running_game",
+        "Start the game with play_scene, then call wait_for_node before anything else.",
+    ),
+    -32002: ("refused_by_game", "Read the message: the game is running but could not do this."),
 }
 
 
@@ -99,6 +117,9 @@ def dispatch(action_name: str, params: dict[str, Any]) -> Any:
         if exc.code in STUDIO_ANSWERS:
             error, prompt = STUDIO_ANSWERS[exc.code]
             return skill_error(exc.message, error, prompt=prompt, code=exc.code)
+        if exc.code in HOST_ANSWERS:
+            error, prompt = HOST_ANSWERS[exc.code]
+            return skill_error(exc.message, error, prompt=prompt, code=exc.code)
         if exc.code != BRIDGE_MESSAGE_TOO_LARGE:
             raise
         return skill_error(
@@ -111,6 +132,21 @@ def dispatch(action_name: str, params: dict[str, Any]) -> Any:
             code=exc.code,
             **(exc.data if isinstance(exc.data, dict) else {}),
         )
+
+
+def _wait_for_node(params: dict[str, Any]) -> Any:
+    """Wait for the game too: right after play_scene it is not connected yet."""
+    timeout_ms = min(max(int(params.get("timeout_ms", DEFAULT_WAIT_MS)), 0), MAX_WAIT_MS)
+    started = time.monotonic()
+    while True:
+        spent_ms = int((time.monotonic() - started) * 1000)
+        left = {**params, "timeout_ms": max(timeout_ms - spent_ms, 0)}
+        try:
+            return call_host("capability.wait_for_node", left)
+        except BridgeRpcError as exc:
+            if exc.code != NO_RUNNING_GAME or spent_ms >= timeout_ms:
+                raise
+        time.sleep(0.1)
 
 
 def _dispatch(action_name: str, params: dict[str, Any]) -> Any:
@@ -166,7 +202,11 @@ def _dispatch(action_name: str, params: dict[str, Any]) -> Any:
     else:
         if action_name in SCRIPT_PATH_ALIAS_ACTIONS:
             params = normalize_script_path_alias(params)
-        result = call_host(f"capability.{action_name}", params)
+        result = (
+            _wait_for_node(params)
+            if action_name == "wait_for_node"
+            else call_host(f"capability.{action_name}", params)
+        )
     if action_name in {
         "get_editor_screenshot",
         "get_game_screenshot",
