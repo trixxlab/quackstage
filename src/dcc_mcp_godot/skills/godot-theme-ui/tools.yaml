@@ -1,7 +1,7 @@
 tools:
   - name: create_theme
     description: "Create and save a Theme resource. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"type":{"type":"string","maxLength":500},"item":{"type":"string","maxLength":500},"value":{},"properties":{"type":"object"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -61,7 +61,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: get_theme_info
     description: "Return Theme item lists for a type. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"type":{"type":"string","maxLength":500},"item":{"type":"string","maxLength":500},"value":{},"properties":{"type":"object"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"type":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false

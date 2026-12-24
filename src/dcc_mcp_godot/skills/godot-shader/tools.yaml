@@ -13,7 +13,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: create_shader
     description: "Create a bounded .gdshader resource. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"shader_path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"shader_type":{"type":"string","maxLength":500},"source":{"type":"string","maxLength":1000000},"search":{"type":"string","maxLength":100000},"replace":{"type":"string","maxLength":100000},"parameter":{"type":"string","maxLength":500},"value":{}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"shader_type":{"type":"string","maxLength":500},"source":{"type":"string","maxLength":1000000}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -25,7 +25,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: read_shader
     description: "Read a project shader file. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"shader_path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"shader_type":{"type":"string","maxLength":500},"source":{"type":"string","maxLength":1000000},"search":{"type":"string","maxLength":100000},"replace":{"type":"string","maxLength":100000},"parameter":{"type":"string","maxLength":500},"value":{}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -37,7 +37,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: edit_shader
     description: "Replace or search/replace shader source. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"shader_path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"shader_type":{"type":"string","maxLength":500},"source":{"type":"string","maxLength":1000000},"search":{"type":"string","maxLength":100000},"replace":{"type":"string","maxLength":100000},"parameter":{"type":"string","maxLength":500},"value":{}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"source":{"type":"string","maxLength":1000000},"search":{"type":"string","maxLength":100000},"replace":{"type":"string","maxLength":100000},"allow_empty":{"type":"boolean","default":false},"replace_all":{"type":"boolean","default":false}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: true
@@ -49,7 +49,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: assign_shader_material
     description: "Assign a ShaderMaterial to a CanvasItem or GeometryInstance3D. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"shader_path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"shader_type":{"type":"string","maxLength":500},"source":{"type":"string","maxLength":1000000},"search":{"type":"string","maxLength":100000},"replace":{"type":"string","maxLength":100000},"parameter":{"type":"string","maxLength":500},"value":{}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"shader_path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -61,7 +61,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: set_shader_param
     description: "Set one ShaderMaterial parameter. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"shader_path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"shader_type":{"type":"string","maxLength":500},"source":{"type":"string","maxLength":1000000},"search":{"type":"string","maxLength":100000},"replace":{"type":"string","maxLength":100000},"parameter":{"type":"string","maxLength":500},"value":{}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"parameter":{"type":"string","maxLength":500},"value":{}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false

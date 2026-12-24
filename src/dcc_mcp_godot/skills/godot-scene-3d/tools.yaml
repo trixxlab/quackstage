@@ -1,7 +1,7 @@
 tools:
   - name: add_mesh_instance
     description: "Add a primitive MeshInstance3D. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"primitive":{"type":"string","maxLength":500},"light_type":{"type":"string","maxLength":500},"properties":{"type":"object"},"mesh_properties":{"type":"object"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"primitive":{"type":"string","maxLength":500},"mesh_properties":{"type":"object"}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -49,7 +49,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: add_gridmap
     description: "Add and configure a GridMap. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"primitive":{"type":"string","maxLength":500},"light_type":{"type":"string","maxLength":500},"properties":{"type":"object"},"mesh_properties":{"type":"object"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"properties":{"type":"object"}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false

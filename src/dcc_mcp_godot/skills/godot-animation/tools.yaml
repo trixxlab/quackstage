@@ -1,7 +1,7 @@
 tools:
   - name: list_animations
     description: "List AnimationPlayer libraries and animations. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"animation":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"library":{"type":"string","maxLength":500},"length":{"type":"number","exclusiveMinimum":0},"track":{"type":"integer","minimum":0},"track_type":{"type":"string","maxLength":500},"property_path":{"type":"string","maxLength":500},"time":{"type":"number","minimum":0},"value":{},"transition":{"type":"number"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -13,7 +13,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: create_animation
     description: "Create an animation in an AnimationPlayer. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"animation":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"library":{"type":"string","maxLength":500},"length":{"type":"number","exclusiveMinimum":0},"track":{"type":"integer","minimum":0},"track_type":{"type":"string","maxLength":500},"property_path":{"type":"string","maxLength":500},"time":{"type":"number","minimum":0},"value":{},"transition":{"type":"number"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"animation":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"library":{"type":"string","maxLength":500},"length":{"type":"number","exclusiveMinimum":0},"loop_mode":{"type":"integer","minimum":0,"maximum":2,"default":0},"overwrite":{"type":"boolean","default":false}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -25,7 +25,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: add_animation_track
     description: "Add a typed animation track. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"animation":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"library":{"type":"string","maxLength":500},"length":{"type":"number","exclusiveMinimum":0},"track":{"type":"integer","minimum":0},"track_type":{"type":"string","maxLength":500},"property_path":{"type":"string","maxLength":500},"time":{"type":"number","minimum":0},"value":{},"transition":{"type":"number"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"animation":{"type":"string","maxLength":500},"track_type":{"type":"string","maxLength":500},"property_path":{"type":"string","maxLength":500},"interpolation":{"type":"integer","minimum":0,"maximum":4,"default":1},"path":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -49,7 +49,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: get_animation_info
     description: "Return animation tracks and keys. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"animation":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"library":{"type":"string","maxLength":500},"length":{"type":"number","exclusiveMinimum":0},"track":{"type":"integer","minimum":0},"track_type":{"type":"string","maxLength":500},"property_path":{"type":"string","maxLength":500},"time":{"type":"number","minimum":0},"value":{},"transition":{"type":"number"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"animation":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -61,7 +61,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: remove_animation
     description: "Remove an animation from a library. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"animation":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"library":{"type":"string","maxLength":500},"length":{"type":"number","exclusiveMinimum":0},"track":{"type":"integer","minimum":0},"track_type":{"type":"string","maxLength":500},"property_path":{"type":"string","maxLength":500},"time":{"type":"number","minimum":0},"value":{},"transition":{"type":"number"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"animation":{"type":"string","maxLength":500},"library":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false

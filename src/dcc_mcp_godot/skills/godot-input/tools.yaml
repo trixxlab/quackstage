@@ -1,7 +1,7 @@
 tools:
   - name: simulate_key
     description: "Send a keyboard event to the running game. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"action":{"type":"string","maxLength":500},"pressed":{"type":"boolean"},"strength":{"type":"number"},"keycode":{"type":"integer"},"position":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"relative":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"button":{"type":"integer"},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"deadzone":{"type":"number","minimum":0,"maximum":1},"replace_events":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"pressed":{"type":"boolean"},"keycode":{"type":"integer"},"alt_pressed":{"type":"boolean","default":false},"ctrl_pressed":{"type":"boolean","default":false},"echo":{"type":"boolean","default":false},"meta_pressed":{"type":"boolean","default":false},"physical_keycode":{"type":"integer","minimum":0,"default":0},"shift_pressed":{"type":"boolean","default":false},"unicode":{"type":"integer","minimum":0,"default":0}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -13,7 +13,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: simulate_mouse_click
     description: "Send a mouse button event to the running game. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"action":{"type":"string","maxLength":500},"pressed":{"type":"boolean"},"strength":{"type":"number"},"keycode":{"type":"integer"},"position":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"relative":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"button":{"type":"integer"},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"deadzone":{"type":"number","minimum":0,"maximum":1},"replace_events":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"pressed":{"type":"boolean"},"position":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"button":{"type":"integer"},"alt_pressed":{"type":"boolean","default":false},"ctrl_pressed":{"type":"boolean","default":false},"double_click":{"type":"boolean","default":false},"meta_pressed":{"type":"boolean","default":false},"shift_pressed":{"type":"boolean","default":false},"window_id":{"type":"integer","minimum":0,"default":0}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -25,7 +25,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: simulate_mouse_move
     description: "Send mouse motion to the running game. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"action":{"type":"string","maxLength":500},"pressed":{"type":"boolean"},"strength":{"type":"number"},"keycode":{"type":"integer"},"position":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"relative":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"button":{"type":"integer"},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"deadzone":{"type":"number","minimum":0,"maximum":1},"replace_events":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"position":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"relative":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"button_mask":{"type":"integer","minimum":0,"default":0},"window_id":{"type":"integer","minimum":0,"default":0}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -37,7 +37,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: simulate_action
     description: "Press or release a Godot input action in the running game. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"action":{"type":"string","maxLength":500},"pressed":{"type":"boolean"},"strength":{"type":"number"},"keycode":{"type":"integer"},"position":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"relative":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4},"button":{"type":"integer"},"events":{"type":"array","items":{"type":"object"},"maxItems":100},"deadzone":{"type":"number","minimum":0,"maximum":1},"replace_events":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"action":{"type":"string","maxLength":500},"pressed":{"type":"boolean"},"strength":{"type":"number"}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false

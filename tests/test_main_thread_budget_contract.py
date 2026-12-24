@@ -65,7 +65,9 @@ def test_budgeted_builtin_schemas_expose_a_fail_closed_time_contract() -> None:
     ):
         block = _tool_block("godot-runtime", action_name)
         assert '"budget_ms":{"type":"integer","minimum":1,"maximum":50}' in block
-        assert '"max_nodes":{"type":"integer","minimum":1,"maximum":128}' in block
+        # A tool announces the page size it reads, and no other.
+        pages = action_name in {"get_game_scene_tree", "find_ui_elements"}
+        assert ('"max_nodes":{"type":"integer","minimum":1,"maximum":128}' in block) is pages
 
     editor_block = _tool_block("godot-editor", "get_editor_screenshot")
     assert '"budget_ms":{"type":"integer","minimum":1,"maximum":50}' in editor_block

@@ -1,7 +1,7 @@
 tools:
   - name: create_particles
     description: "Add GPUParticles2D or GPUParticles3D. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"is_3d":{"type":"boolean"},"properties":{"type":"object"},"preset":{"type":"string","enum":["fire","smoke","sparks","explosion","dust","rain","snow","magic","confetti","splash"]},"size":{"type":"number","minimum":0.01,"maximum":100,"description":"How large the effect is: 1 fits a character."},"colors":{"type":"array","items":{"type":"string","maxLength":500}},"offsets":{"type":"array","items":{"type":"number"}}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"is_3d":{"type":"boolean"},"properties":{"type":"object"}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -25,7 +25,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: set_particle_color_gradient
     description: "Set particle color gradient points. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"is_3d":{"type":"boolean"},"properties":{"type":"object"},"preset":{"type":"string","enum":["fire","smoke","sparks","explosion","dust","rain","snow","magic","confetti","splash"]},"size":{"type":"number","minimum":0.01,"maximum":100,"description":"How large the effect is: 1 fits a character."},"colors":{"type":"array","items":{"type":"string","maxLength":500}},"offsets":{"type":"array","items":{"type":"number"}}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"colors":{"type":"array","items":{"type":"string","maxLength":500}},"offsets":{"type":"array","items":{"type":"number"}}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -37,7 +37,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: apply_particle_preset
     description: "Apply a deterministic particle preset. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"is_3d":{"type":"boolean"},"properties":{"type":"object"},"preset":{"type":"string","enum":["fire","smoke","sparks","explosion","dust","rain","snow","magic","confetti","splash"]},"size":{"type":"number","minimum":0.01,"maximum":100,"description":"How large the effect is: 1 fits a character."},"colors":{"type":"array","items":{"type":"string","maxLength":500}},"offsets":{"type":"array","items":{"type":"number"}}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"preset":{"type":"string","enum":["fire","smoke","sparks","explosion","dust","rain","snow","magic","confetti","splash"]},"size":{"type":"number","minimum":0.01,"maximum":100,"description":"How large the effect is: 1 fits a character."}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -49,7 +49,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: get_particle_info
     description: "Return particle system properties. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"is_3d":{"type":"boolean"},"properties":{"type":"object"},"preset":{"type":"string","enum":["fire","smoke","sparks","explosion","dust","rain","snow","magic","confetti","splash"]},"size":{"type":"number","minimum":0.01,"maximum":100,"description":"How large the effect is: 1 fits a character."},"colors":{"type":"array","items":{"type":"string","maxLength":500}},"offsets":{"type":"array","items":{"type":"number"}}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false

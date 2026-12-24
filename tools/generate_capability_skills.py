@@ -3,7 +3,12 @@
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
+from typing import Any
+
+sys.path.insert(0, str(Path(__file__).parent))
+from host_parameters import parameters_read  # noqa: E402
 
 ROOT = Path(__file__).parents[1] / "src" / "dcc_mcp_godot" / "skills"
 
@@ -2067,6 +2072,58 @@ REMOTE_BRIDGE_ANY_AFFINITY = {
 }
 
 
+# Keys some handlers read and that no category list ever announced: nobody could guess them.
+HOST_ONLY = {
+    "active": {"type": "boolean", "default": True},
+    "advance_mode": {"type": "integer", "minimum": 0, "maximum": 2, "default": 1},
+    "allow_empty": {"type": "boolean", "default": False},
+    "alt_pressed": {"type": "boolean", "default": False},
+    "amount": {"type": "number", "minimum": 0, "description": "Distance for this call."},
+    "button_mask": {"type": "integer", "minimum": 0, "default": 0},
+    "ctrl_pressed": {"type": "boolean", "default": False},
+    "double_click": {"type": "boolean", "default": False},
+    "echo": {"type": "boolean", "default": False},
+    "flags": {"type": "integer", "minimum": 0, "default": 0},
+    "index": {"type": "integer", "minimum": -1, "default": -1},
+    "interpolation": {"type": "integer", "minimum": 0, "maximum": 4, "default": 1},
+    "keep_global_transform": {"type": "boolean", "default": True},
+    "keep_offsets": {"type": "boolean", "default": False},
+    "loop_mode": {"type": "integer", "minimum": 0, "maximum": 2, "default": 0},
+    "meta_pressed": {"type": "boolean", "default": False},
+    "name": STRING,
+    "overwrite": {"type": "boolean", "default": False},
+    "path": STRING,
+    "pattern": STRING,
+    "physical_keycode": {"type": "integer", "minimum": 0, "default": 0},
+    "preset": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 15,
+        "default": 15,
+        "description": "Control.LayoutPreset: 0 top left, 8 center, 15 full rect.",
+    },
+    "replace_all": {"type": "boolean", "default": False},
+    "sample_step": {"type": "integer", "minimum": 1, "default": 1},
+    "script_path": PATH,
+    "shift_pressed": {"type": "boolean", "default": False},
+    "speed": {"type": "number", "minimum": 0, "description": "Units per second."},
+    "unicode": {"type": "integer", "minimum": 0, "default": 0},
+    "window_id": {"type": "integer", "minimum": 0, "default": 0},
+    "xfade_time": {"type": "number", "minimum": 0, "default": 0},
+}
+
+
+def _own_properties(category: str, name: str) -> dict[str, Any]:
+    """The shared category list, cut down to what this action reads, plus what it forgot."""
+    shared = CATEGORY_PROPERTIES[category]
+    read = parameters_read(name)
+    if read is None:
+        return shared
+    own = {key: value for key, value in shared.items() if key in read}
+    own.update({key: HOST_ONLY[key] for key in sorted(read) if key in HOST_ONLY and key not in own})
+    return own
+
+
 def _tool_yaml(category: str, name: str, description: str) -> str:
     read_only = (
         name.startswith(READ_ONLY_PREFIXES)
@@ -2423,7 +2480,7 @@ def _tool_yaml(category: str, name: str, description: str) -> str:
     else:
         schema = {
             "type": "object",
-            "properties": CATEGORY_PROPERTIES[category],
+            "properties": _own_properties(category, name),
             "additionalProperties": True,
         }
         output_schema = "{type: object}"

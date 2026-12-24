@@ -1,7 +1,7 @@
 tools:
   - name: run_test_scenario
     description: "Run a sequence of runtime actions and assertions. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"equals":{"type":"object"},"text":{"type":"string","maxLength":500},"first":{"type":"string","pattern":"^res://","maxLength":500},"second":{"type":"string","pattern":"^res://","maxLength":500},"threshold":{"type":"number","minimum":0,"maximum":1},"frames":{"type":"integer","minimum":1,"maximum":120},"suite":{"type":"string","minLength":1,"maxLength":500}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"steps":{"type":"array","items":{"type":"object"},"maxItems":100}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -13,7 +13,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: assert_node_state
     description: "Assert runtime node existence and properties. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"equals":{"type":"object"},"text":{"type":"string","maxLength":500},"first":{"type":"string","pattern":"^res://","maxLength":500},"second":{"type":"string","pattern":"^res://","maxLength":500},"threshold":{"type":"number","minimum":0,"maximum":1},"frames":{"type":"integer","minimum":1,"maximum":120},"suite":{"type":"string","minLength":1,"maxLength":500}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"equals":{"type":"object"},"path":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -25,7 +25,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: assert_screen_text
     description: "Assert visible runtime text. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"equals":{"type":"object"},"text":{"type":"string","maxLength":500},"first":{"type":"string","pattern":"^res://","maxLength":500},"second":{"type":"string","pattern":"^res://","maxLength":500},"threshold":{"type":"number","minimum":0,"maximum":1},"frames":{"type":"integer","minimum":1,"maximum":120},"suite":{"type":"string","minLength":1,"maxLength":500}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"text":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -37,7 +37,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: compare_screenshots
     description: "Compare two PNGs using bounded pixel sampling. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"equals":{"type":"object"},"text":{"type":"string","maxLength":500},"first":{"type":"string","pattern":"^res://","maxLength":500},"second":{"type":"string","pattern":"^res://","maxLength":500},"threshold":{"type":"number","minimum":0,"maximum":1},"frames":{"type":"integer","minimum":1,"maximum":120},"suite":{"type":"string","minLength":1,"maxLength":500}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"first":{"type":"string","pattern":"^res://","maxLength":500},"second":{"type":"string","pattern":"^res://","maxLength":500},"threshold":{"type":"number","minimum":0,"maximum":1},"sample_step":{"type":"integer","minimum":1,"default":1}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -49,7 +49,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: run_stress_test
     description: "Measure the real time between frames: average, worst and percentiles. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"equals":{"type":"object"},"text":{"type":"string","maxLength":500},"first":{"type":"string","pattern":"^res://","maxLength":500},"second":{"type":"string","pattern":"^res://","maxLength":500},"threshold":{"type":"number","minimum":0,"maximum":1},"frames":{"type":"integer","minimum":1,"maximum":120},"suite":{"type":"string","minLength":1,"maxLength":500}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"frames":{"type":"integer","minimum":1,"maximum":120}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -61,7 +61,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: get_test_report
     description: "Return the latest runtime test report. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500},"steps":{"type":"array","items":{"type":"object"},"maxItems":100},"equals":{"type":"object"},"text":{"type":"string","maxLength":500},"first":{"type":"string","pattern":"^res://","maxLength":500},"second":{"type":"string","pattern":"^res://","maxLength":500},"threshold":{"type":"number","minimum":0,"maximum":1},"frames":{"type":"integer","minimum":1,"maximum":120},"suite":{"type":"string","minLength":1,"maxLength":500}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false

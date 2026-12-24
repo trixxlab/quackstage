@@ -13,7 +13,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: get_editor_screenshot
     description: "Capture the selected editor viewport to a PNG. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"node_paths":{"type":"array","items":{"type":"string","maxLength":500},"maxItems":100},"mode":{"type":"string","enum":["2d","3d"]},"viewport":{"type":"integer","minimum":0,"maximum":3},"method":{"type":"string","maxLength":500},"arguments":{},"include_base64":{"type":"boolean"},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"chunked":{"type":"boolean"},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"camera_path":{"type":"string","maxLength":500},"rendering_method":{"type":"string","maxLength":500},"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096},"frame_count":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"mode":{"type":"string","enum":["2d","3d"]},"viewport":{"type":"integer","minimum":0,"maximum":3},"budget_ms":{"type":"integer","minimum":1,"maximum":50}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -37,7 +37,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: render_scene_preview
     description: "Render a scene offscreen to a PNG, reporting rendering method and unique-color count. Both are diagnostics, not proof. Needs a windowed host: --headless is refused, not blanked, and a mismatched rendering_method is an error. See docs/scene-preview.md for platform support. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"node_paths":{"type":"array","items":{"type":"string","maxLength":500},"maxItems":100},"mode":{"type":"string","enum":["2d","3d"]},"viewport":{"type":"integer","minimum":0,"maximum":3},"method":{"type":"string","maxLength":500},"arguments":{},"include_base64":{"type":"boolean"},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"chunked":{"type":"boolean"},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"camera_path":{"type":"string","maxLength":500},"rendering_method":{"type":"string","maxLength":500},"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096},"frame_count":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"camera_path":{"type":"string","maxLength":500},"rendering_method":{"type":"string","maxLength":500},"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096},"frame_count":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -49,7 +49,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: get_game_screenshot
     description: "Capture game pixels on the runtime thread and encode the PNG in the adapter. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"node_paths":{"type":"array","items":{"type":"string","maxLength":500},"maxItems":100},"mode":{"type":"string","enum":["2d","3d"]},"viewport":{"type":"integer","minimum":0,"maximum":3},"method":{"type":"string","maxLength":500},"arguments":{},"include_base64":{"type":"boolean"},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"chunked":{"type":"boolean"},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"camera_path":{"type":"string","maxLength":500},"rendering_method":{"type":"string","maxLength":500},"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096},"frame_count":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -61,7 +61,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: execute_editor_script
     description: "Run one @tool method with an observational budget and optional caller-driven chunks. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"node_paths":{"type":"array","items":{"type":"string","maxLength":500},"maxItems":100},"mode":{"type":"string","enum":["2d","3d"]},"viewport":{"type":"integer","minimum":0,"maximum":3},"method":{"type":"string","maxLength":500},"arguments":{},"include_base64":{"type":"boolean"},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"chunked":{"type":"boolean"},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"camera_path":{"type":"string","maxLength":500},"rendering_method":{"type":"string","maxLength":500},"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096},"frame_count":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"method":{"type":"string","maxLength":500},"arguments":{},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"chunked":{"type":"boolean"}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: true
@@ -85,7 +85,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: get_signals
     description: "Return node signals and their connections. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"node_paths":{"type":"array","items":{"type":"string","maxLength":500},"maxItems":100},"mode":{"type":"string","enum":["2d","3d"]},"viewport":{"type":"integer","minimum":0,"maximum":3},"method":{"type":"string","maxLength":500},"arguments":{},"include_base64":{"type":"boolean"},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"chunked":{"type":"boolean"},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"camera_path":{"type":"string","maxLength":500},"rendering_method":{"type":"string","maxLength":500},"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096},"frame_count":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"node_path":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -97,7 +97,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: reload_plugin
     description: "Reload the DCC-MCP editor plugin. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"node_paths":{"type":"array","items":{"type":"string","maxLength":500},"maxItems":100},"mode":{"type":"string","enum":["2d","3d"]},"viewport":{"type":"integer","minimum":0,"maximum":3},"method":{"type":"string","maxLength":500},"arguments":{},"include_base64":{"type":"boolean"},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"chunked":{"type":"boolean"},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"camera_path":{"type":"string","maxLength":500},"rendering_method":{"type":"string","maxLength":500},"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096},"frame_count":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -109,7 +109,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: reload_project
     description: "Rescan project files and reload changed scripts. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"node_paths":{"type":"array","items":{"type":"string","maxLength":500},"maxItems":100},"mode":{"type":"string","enum":["2d","3d"]},"viewport":{"type":"integer","minimum":0,"maximum":3},"method":{"type":"string","maxLength":500},"arguments":{},"include_base64":{"type":"boolean"},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"chunked":{"type":"boolean"},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"camera_path":{"type":"string","maxLength":500},"rendering_method":{"type":"string","maxLength":500},"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096},"frame_count":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -133,7 +133,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: get_editor_selection
     description: "Return the current editor scene-tree selection. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"node_path":{"type":"string","maxLength":500},"node_paths":{"type":"array","items":{"type":"string","maxLength":500},"maxItems":100},"mode":{"type":"string","enum":["2d","3d"]},"viewport":{"type":"integer","minimum":0,"maximum":3},"method":{"type":"string","maxLength":500},"arguments":{},"include_base64":{"type":"boolean"},"budget_ms":{"type":"integer","minimum":1,"maximum":50},"chunked":{"type":"boolean"},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"camera_path":{"type":"string","maxLength":500},"rendering_method":{"type":"string","maxLength":500},"width":{"type":"integer","minimum":16,"maximum":4096},"height":{"type":"integer","minimum":16,"maximum":4096},"frame_count":{"type":"integer","minimum":1,"maximum":8}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false

@@ -1,7 +1,7 @@
 tools:
   - name: list_export_presets
     description: "List project export presets without secrets. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"preset":{"type":"string","maxLength":500},"path":{"type":"string","maxLength":500},"debug":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -61,7 +61,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: get_export_info
     description: "Return export configuration and template availability. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"preset":{"type":"string","maxLength":500},"path":{"type":"string","maxLength":500},"debug":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false

@@ -13,7 +13,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: get_scene_file_content
     description: "Read a bounded .tscn file as text. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"root_type":{"type":"string","maxLength":500},"root_name":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"mode":{"type":"string","enum":["main","current","custom"]},"open":{"type":"boolean"},"overwrite":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true
     destructive: false
@@ -25,7 +25,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: create_scene
     description: "Create and optionally open a new scene. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"root_type":{"type":"string","maxLength":500},"root_name":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"mode":{"type":"string","enum":["main","current","custom"]},"open":{"type":"boolean"},"overwrite":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"root_type":{"type":"string","maxLength":500},"root_name":{"type":"string","maxLength":500},"open":{"type":"boolean"},"overwrite":{"type":"boolean"}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -37,7 +37,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: open_scene
     description: "Open a scene in the editor. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"root_type":{"type":"string","maxLength":500},"root_name":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"mode":{"type":"string","enum":["main","current","custom"]},"open":{"type":"boolean"},"overwrite":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -49,7 +49,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: delete_scene
     description: "Delete a project scene file. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"root_type":{"type":"string","maxLength":500},"root_name":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"mode":{"type":"string","enum":["main","current","custom"]},"open":{"type":"boolean"},"overwrite":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: true
@@ -61,7 +61,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: add_scene_instance
     description: "Instance a PackedScene below an edited-scene node. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"root_type":{"type":"string","maxLength":500},"root_name":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"mode":{"type":"string","enum":["main","current","custom"]},"open":{"type":"boolean"},"overwrite":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -73,7 +73,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: play_scene
     description: "Run the main, current, or specified scene. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"root_type":{"type":"string","maxLength":500},"root_name":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"mode":{"type":"string","enum":["main","current","custom"]},"open":{"type":"boolean"},"overwrite":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"mode":{"type":"string","enum":["main","current","custom"]}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -85,7 +85,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: stop_scene
     description: "Stop the running project. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"root_type":{"type":"string","maxLength":500},"root_name":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"mode":{"type":"string","enum":["main","current","custom"]},"open":{"type":"boolean"},"overwrite":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false
@@ -97,7 +97,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: save_scene
     description: "Save the edited scene, optionally to a new path. Parameters are validated again by the Godot host."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"scene_path":{"type":"string","pattern":"^res://","maxLength":500},"root_type":{"type":"string","maxLength":500},"root_name":{"type":"string","maxLength":500},"parent_path":{"type":"string","maxLength":500},"name":{"type":"string","maxLength":500},"mode":{"type":"string","enum":["main","current","custom"]},"open":{"type":"boolean"},"overwrite":{"type":"boolean"}},"additionalProperties":true}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
     destructive: false

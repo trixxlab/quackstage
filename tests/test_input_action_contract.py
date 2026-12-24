@@ -83,7 +83,8 @@ class InputActionContractTests(unittest.TestCase):
             "simulate_sequence",
         ):
             properties = self.tools[name]["input_schema"]["properties"]
-            self.assertIn("events", properties)
+            # Only the sequence reads events: the others used to announce them for nothing.
+            self.assertEqual("events" in properties, name == "simulate_sequence", name)
             self.assertNotIn("persist", properties)
             self.assertNotIn("source", properties)
 
