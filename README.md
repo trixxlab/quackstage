@@ -6,7 +6,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-FFD23E" alt="MIT licence"></a>
 </p>
 
-<p align="center"><b>English</b> · <a href="README.fr.md">Français</a></p>
+<p align="center"><b>English</b> · <a href="README.fr.md">Français</a> · <a href="https://trixxlab.github.io/quackstage/">Web site: hear the music, press the duck</a></p>
 
 **Quackstage lets an AI assistant build your Godot game with you, and gives you the means to check its work.**
 It connects Claude Code, Codex, Cursor or any other [MCP](https://modelcontextprotocol.io) client to the

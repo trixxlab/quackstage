@@ -109,7 +109,7 @@ suivante ajoute ses pages.
 - ✅ Installation en deux commandes, versions numérotées, guide pour contribuer.
 - Modèles de signalement.
 
-**Le site**, en français et en anglais : 🟡 construit par `tools/build_site.py`, pas encore en ligne
+**Le site**, en français et en anglais : ✅ [en ligne](https://trixxlab.github.io/quackstage/fr/)
 
 | Page | Contenu |
 | --- | --- |
@@ -120,7 +120,7 @@ suivante ajoute ses pages.
 | Outils | Créée à partir du code, donc toujours à jour |
 | Chiffres et limites | Les mesures, avec le PC et la méthode, et ce que ça ne fait pas, dit franchement |
 
-Hébergement prévu : [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
+Hébergement : [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
 (1 Go de site, 100 Go de trafic par mois). Outil : [Zensical](https://github.com/zensical/zensical), car
 [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) s'arrête le 5 mai 2027 et le recommande.
 

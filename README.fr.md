@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/assets/banner.svg" alt="Quackstage : un canard en plastique coiffé d'un chapeau melon, seul sur une scène." width="860"></p>
 
-<p align="center"><a href="README.md">English</a> · <b>Français</b></p>
+<p align="center"><a href="README.md">English</a> · <b>Français</b> · <a href="https://trixxlab.github.io/quackstage/fr/">Le site : écoute la musique, appuie sur le canard</a></p>
 
 **Avec Quackstage, une IA construit ton jeu Godot avec toi, et tu as de quoi vérifier son travail.** Il relie Claude
 Code, Codex, Cursor ou tout autre client [MCP](https://modelcontextprotocol.io) à l'éditeur Godot 4. L'IA y gagne
