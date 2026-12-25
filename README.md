@@ -60,7 +60,7 @@ You need [Godot 4](https://godotengine.org/download) (made for 4.8), [Python](ht
 1. Install Quackstage:
 
    ```bash
-   python -m pip install https://github.com/trixxlab/quackstage/releases/download/v1.0.1/dcc_mcp_godot-1.0.1-py3-none-any.whl
+   python -m pip install https://github.com/trixxlab/quackstage/releases/download/v1.1.0/dcc_mcp_godot-1.1.0-py3-none-any.whl
    ```
 
 2. Close Godot, then add Quackstage to your project. Add `--dry-run` to see the changes without making them.

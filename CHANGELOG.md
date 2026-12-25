@@ -1,6 +1,9 @@
 # Changelog
 
-## Next version
+## 1.1.0 (2026-12-25)
+
+An AI could still call its work done after reading its own code only. A receipt now says what was really run. To update
+an installed project, follow [the guide](https://github.com/trixxlab/quackstage/blob/main/install.md#upgrade).
 
 ### New
 
