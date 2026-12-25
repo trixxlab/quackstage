@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1331" height="220" viewBox="0 0 1331 220" role="img">
+<title>Quackstage</title>
+<g transform="translate(8 8) scale(.3984)"><clipPath id="t"><rect width="512" height="512" rx="116"/></clipPath><g clip-path="url(#t)"><rect width="512" height="512" fill="#6B46E5"/><path d="M0.0 0H51.2C43.0 205 59.4 307 51.2 512H0.0C8.2 307 -8.2 205 0.0 0Z" fill="#5A36CE"/><path d="M102.4 0H153.6C145.4 205 161.8 307 153.6 512H102.4C110.6 307 94.2 205 102.4 0Z" fill="#5A36CE"/><path d="M204.8 0H256.0C247.8 205 264.2 307 256.0 512H204.8C213.0 307 196.6 205 204.8 0Z" fill="#5A36CE"/><path d="M307.20000000000005 0H358.4C350.2 205 366.6 307 358.4 512H307.20000000000005C315.4 307 299.0 205 307.20000000000005 0Z" fill="#5A36CE"/><path d="M409.6 0H460.8C452.6 205 469.0 307 460.8 512H409.6C417.8 307 401.4 205 409.6 0Z" fill="#5A36CE"/><path d="M512.0 0H563.2C555.0 205 571.4 307 563.2 512H512.0C520.2 307 503.8 205 512.0 0Z" fill="#5A36CE"/><circle cx="256" cy="270" r="206" fill="#8E70FF"/><ellipse cx="256" cy="446" rx="190" ry="26" fill="#1C1033" opacity=".35"/><g transform="translate(-10 10)"><g stroke="#1C1033" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+<path d="M98 262C96 246 112 240 122 252C142 278 172 290 204 284C226 280 236 268 238 250C222 236 214 218 214 198C214 154 250 122 296 122C342 122 378 156 378 200C378 222 370 240 356 254C384 274 402 304 402 338C402 402 344 434 262 434C160 434 100 392 98 316Z" fill="#FFD23E"/>
+<path d="M176 338C204 316 262 314 300 334C296 380 250 400 210 384C190 376 178 360 176 338Z" fill="#F6B21B"/>
+<path d="M366 190C400 176 436 186 452 208C438 232 402 244 364 230Z" fill="#FF8A1F"/>
+<path d="M376 211C402 213 424 212 444 208" fill="none" stroke-width="9.8"/>
+</g>
+<circle cx="330" cy="186" r="15" fill="#1C1033"/><circle cx="335.500" cy="180.500" r="5" fill="#fff"/>
+<ellipse cx="318" cy="226" rx="15" ry="9" fill="#FF8A1F" opacity=".45"/>
+<g transform="rotate(-9 292 128)" stroke="#1C1033" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+<path d="M222 128C218 66 248 36 292 36C336 36 366 66 362 128Z" fill="#1C1033"/>
+<path d="M222 128C221 118 222 108 223 100C268 110 316 110 361 100C362 108 363 118 362 128Z" fill="#FF5D73"/>
+<path d="M188 124C212 146 372 146 396 124C400 146 352 158 292 158C232 158 184 146 188 124Z" fill="#1C1033"/>
+</g>
+<path d="M250 78C254 64 264 56 276 53" transform="rotate(-9 292 128)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".55"/></g></g></g><g transform="translate(244 160) scale(.86)"><circle cx="75" cy="-75" r="64" fill="none" stroke="#FFF6E0" stroke-width="26"/><path d="M98 -52C120 -56 150 -34 164 2C136 14 104 0 90 -26Z" fill="#FF8A1F" stroke="#0D1117" stroke-width="10" stroke-linejoin="round"/><path transform="translate(196 0)" d="M0 -100V-44C0 14 76 14 76 -44M76 -100V0M120 -50a44 50 0 1 0 88 0a44 50 0 1 0 -88 0ZM208 -100V0M330 -80A44 50 0 1 0 330 -20M374 -150V0M440 -100L378 -44M400 -62L444 0M554 -82C542 -106 492 -106 492 -74C492 -42 558 -60 558 -26C558 6 500 6 488 -20M620 -136V-34C620 -6 636 2 656 -4M600 -98H652M698 -50a44 50 0 1 0 88 0a44 50 0 1 0 -88 0ZM786 -100V0M830 -50a44 50 0 1 0 88 0a44 50 0 1 0 -88 0ZM918 -100V6C918 58 848 60 838 30M964 -50H1050A44 50 0 1 0 1038 -18" fill="none" stroke="#FFF6E0" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>

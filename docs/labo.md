@@ -16,7 +16,7 @@ It also runs the [checks](checkup.md) of code, models, levels, menus and release
 It never writes to the project, and each hidden game gets an empty `user://` folder, so your saves are
 neither read nor touched. It needs Windows or Linux.
 
-Open it with **DCC Buddy → Open Director Studio**, tab **Labo**. The buttons play the main scene with a
+Open it with **Quackstage → Open Director Studio**, tab **Labo**. The buttons play the main scene with a
 bot. The AI can do more: its tools are in the `godot-lab` skill.
 
 ## A scenario

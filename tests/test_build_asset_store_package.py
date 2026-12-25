@@ -78,8 +78,8 @@ def test_build_package_rejects_addon_without_plugin_cfg(tmp_path: Path):
         builder.build_package(empty, tmp_path / "pkg.zip")
 
 
-def test_release_workflow_attaches_archive_and_sidecar():
+def test_release_workflow_attaches_archive_and_checksums():
     workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
     assert "tools/build_asset_store_package.py" in workflow
-    assert "gh release upload" in workflow
-    assert ".zip.sha256" in workflow
+    assert "sha256sum *.whl *.tar.gz *.zip > SHA256SUMS" in workflow
+    assert "gh release create" in workflow

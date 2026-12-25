@@ -182,7 +182,7 @@ func _create_node(params: Dictionary) -> Dictionary:
 			return _error("Parent node not found: %s" % parent_path)
 	node.name = str(params.get("name", type_name))
 	var undo := _plugin.get_undo_redo()
-	undo.create_action("DCC Buddy: Create %s" % node.name)
+	undo.create_action("Quackstage: Create %s" % node.name)
 	undo.add_do_method(parent, "add_child", node)
 	undo.add_do_property(node, "owner", root)
 	undo.add_undo_method(parent, "remove_child", node)

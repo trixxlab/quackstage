@@ -1,5 +1,6 @@
 import importlib
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -354,6 +355,56 @@ def test_uninstall_consumes_receipt_and_preserves_unowned_project_content(
     config = project_file.read_text(encoding="utf-8")
     assert 'config/name="Keep me"' in config
     assert PLUGIN_PATH not in config
+
+
+def test_uninstall_after_an_upgrade_leaves_no_reference_to_missing_files(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+):
+    project_file = tmp_path / "project.godot"
+    project_file.write_text('[application]\n\nconfig/name="Mine"\n', encoding="utf-8")
+    godot = tmp_path / "godot"
+    godot.touch()
+    monkeypatch.setattr(
+        install_module,
+        "_probe_godot",
+        lambda _path: {"path": str(godot), "version": "4.8", "version_tuple": (4, 8, 0)},
+    )
+    command = [str(tmp_path), "--dcc-path", str(godot), "--yes", "--json"]
+    assert main(["install", *command]) == 50
+    # The editor ran: the plugin wrote its autoload, and Godot its sidecar files.
+    own = 'DccMcpRuntimePeer="*res://addons/dcc_mcp_godot/runtime_peer.gd"\n'
+    mine = 'Save="*res://save.gd"\n'
+    text = project_file.read_text(encoding="utf-8")
+    project_file.write_text(f"{text}\n[autoload]\n\n{mine}{own}", encoding="utf-8")
+    addon = tmp_path / "addons" / "dcc_mcp_godot"
+    (addon / "plugin.gd.uid").write_text("uid://abc", encoding="utf-8")
+    (addon / "notes.txt").write_text("mine", encoding="utf-8")
+
+    assert main(["upgrade", *command]) == 50
+    kept = json.loads(capsys.readouterr().out.splitlines()[-1])["steps"][-1]
+    assert "delete that folder" in kept["message"]
+    shutil.rmtree(kept["recovery"]["path"])
+    assert main(["uninstall", str(tmp_path), "--yes", "--json"]) == 0
+
+    after = project_file.read_text(encoding="utf-8")
+    assert "dcc_mcp_godot" not in after
+    assert mine in after and 'config/name="Mine"' in after
+    assert [path.name for path in addon.iterdir()] == ["notes.txt"]
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_only_our_autoload_is_removed(newline: str):
+    from dcc_mcp_godot.install_project import remove_runtime_autoload
+
+    own = 'DccMcpRuntimePeer="*res://addons/dcc_mcp_godot/runtime_peer.gd"'
+    before = newline.join(["[application]", "", "[autoload]", "", own, "", "[input]", "a=1", ""])
+    expected = newline.join(["[application]", "", "[input]", "a=1", ""])
+    assert remove_runtime_autoload(before) == expected
+    # A script of the user with the same name stays.
+    other = before.replace("addons/dcc_mcp_godot/runtime_peer.gd", "mine.gd")
+    assert remove_runtime_autoload(other) == other
 
 
 def test_upgrade_replaces_owned_files_while_preserving_unowned_extras(

@@ -4,7 +4,7 @@ Director Studio is a panel in the Godot editor. It shows what the AI does, asks 
 action, stops the AI in one click and brings the project back to an earlier moment. It is in English,
 or in French when the editor is.
 
-Open it with **DCC Buddy → Open Director Studio**. It also opens by itself when the AI needs an answer.
+Open it with **Quackstage → Open Director Studio**. It also opens by itself when the AI needs an answer.
 With Godot 4.6+ it is a dock you can move or float; before that it is a bottom panel.
 
 ## Activity

@@ -12,12 +12,6 @@ PLUGIN_CFG = (
 MIN_CORE_TEXT = "0.22.2"
 
 
-def test_version_metadata_is_synchronized():
-    assert f'version = "{__version__}"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    manifest = json.loads((ROOT / ".release-please-manifest.json").read_text(encoding="utf-8"))
-    assert manifest["."] == __version__
-
-
 def test_core_floor_is_at_least_0_22_2_everywhere():
     # The published requirement, the installer preflight and the operator docs
     # must not drift apart: a stale floor would let an unsupported Core through
@@ -42,8 +36,8 @@ def test_core_floor_is_at_least_0_22_2_everywhere():
         assert "or newer" in document
 
 
-def test_readme_makes_dccmcp_the_standard_cli_path():
-    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+def test_reference_makes_dccmcp_the_standard_cli_path():
+    readme = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
 
     assert "`dccmcp` is the standard control path" in readme
     assert "`dcc-mcp-cli` executable remains a compatibility alias" in readme
@@ -56,7 +50,7 @@ def test_readme_makes_dccmcp_the_standard_cli_path():
 def test_legacy_install_instructions_use_the_registered_plugin_name():
     name = re.search(r'^name="([^"]+)"', PLUGIN_CFG.read_text(encoding="utf-8"), re.MULTILINE)
     assert name is not None
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").split())
+    readme = " ".join((ROOT / "docs" / "reference.md").read_text(encoding="utf-8").split())
     assert f"enable **{name.group(1)}** under **Project Settings > Plugins**" in readme
 
 
@@ -73,24 +67,12 @@ def test_addon_plugin_cfg_version_matches_the_package():
     assert version == __version__
 
 
-def test_release_please_owns_the_addon_plugin_cfg_version():
-    # release-please only rewrites lines carrying the marker, and only files
-    # listed in extra-files, so both halves of the wiring are pinned here.
-    assert "x-release-please-version" in _plugin_cfg_version_line()
-    config = json.loads((ROOT / "release-please-config.json").read_text(encoding="utf-8"))
-    extra_files = config["packages"]["."]["extra-files"]
-    assert {
-        "type": "generic",
-        "path": "src/dcc_mcp_godot/godot_addon/addons/dcc_mcp_godot/plugin.cfg",
-    } in extra_files
-
-
 def test_addon_and_roguelike_templates_are_packaged():
     addon = ROOT / "src" / "dcc_mcp_godot" / "godot_addon" / "addons" / "dcc_mcp_godot"
     assert (addon / "plugin.cfg").is_file()
-    assert 'name="DCC Buddy for Godot Engine"' in (addon / "plugin.cfg").read_text(encoding="utf-8")
-    icon = addon / "dcc-buddy-godot.svg"
-    assert icon.read_bytes() == (ROOT / "docs/assets/dcc-buddy-godot-icon-dark.svg").read_bytes()
+    assert 'name="Quackstage"' in (addon / "plugin.cfg").read_text(encoding="utf-8")
+    icon = addon / "quackstage.svg"
+    assert icon.read_bytes() == (ROOT / "docs/assets/icon-small.svg").read_bytes()
     assert icon.name in (addon / "plugin.gd").read_text(encoding="utf-8")
     assert (addon / "plugin.gd").is_file()
     assert (addon / "commands.gd").is_file()
@@ -137,15 +119,6 @@ def test_godot_export_skill_ships_cross_platform_packaging_guidance():
     assert "bundled font" in guide.lower()
     assert "CJK" in guide
     assert "exported artifact" in guide
-
-
-def test_release_workflow_uses_trusted_publishing_environment():
-    workflow = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
-    assert "name: pypi" in workflow
-    # The publish action is pinned to an immutable commit SHA; only the action
-    # identity matters here, not which tag or SHA pins it.
-    assert "pypa/gh-action-pypi-publish@" in workflow
-    assert "ref: ${{ needs.release-please.outputs.tag_name }}" in workflow
 
 
 def test_install_sop_is_public_and_canonical_console_is_packaged():

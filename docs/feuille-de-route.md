@@ -1,8 +1,8 @@
 # Feuille de route : la boîte à outils complète pour Godot
 
 Proposée le 24 décembre 2026, pour Godot 4.8, et **validée le même jour**, avec la priorité au son, au plaisir de
-jeu et au rire. Fait depuis : une partie de la phase 0, les particules et la [première série de
-briques](bricks.md).
+jeu et au rire. Fait depuis : une partie de la phase 0, les particules, la [première série de
+briques](bricks.md) et la première version publique, Quackstage 1.0.
 
 ## Le but
 
@@ -101,12 +101,13 @@ C'est la **première version publique**. Elle vient ici pour avoir de belles cho
 suivante ajoute ses pages.
 
 **Le dépôt**
-- Un nom et un logo à nous. La [page presse de Godot](https://godotengine.org/press/) interdit d'utiliser son
+- ✅ Un nom et un logo à nous. La [page presse de Godot](https://godotengine.org/press/) interdit d'utiliser son
   logo pour représenter un autre projet.
-- Une copie propre, sans le dossier `splash` ni données personnelles.
-- La mention claire de l'origine : le projet [dcc-mcp-godot](https://github.com/dcc-mcp/dcc-mcp-godot), sous
+- ✅ Une copie propre, sans données personnelles.
+- ✅ La mention claire de l'origine : le projet [dcc-mcp-godot](https://github.com/dcc-mcp/dcc-mcp-godot), sous
   licence MIT, dont il faut garder le texte.
-- Installation en une commande, versions numérotées, guide pour contribuer, modèles de signalement.
+- ✅ Installation en deux commandes, versions numérotées, guide pour contribuer.
+- Modèles de signalement.
 
 **Le site**, en français et en anglais
 

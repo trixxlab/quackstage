@@ -4,7 +4,7 @@ The checks look for what an AI gets wrong without any error message: a file that
 model with holes, a place where the player gets stuck, a button nobody can click. They run in hidden
 copies of Godot, next to your work.
 
-Open them with **DCC Buddy → Open Director Studio**, tab **Checks**. The AI has the same tools in the
+Open them with **Quackstage → Open Director Studio**, tab **Checks**. The AI has the same tools in the
 `godot-checkup` skill.
 
 | Button | Tool | Question |

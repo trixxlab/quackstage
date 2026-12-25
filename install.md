@@ -1,9 +1,11 @@
-# Install DCC Buddy for Godot Engine
+# Install Quackstage
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dcc-buddy-godot-icon-dark.svg">
-  <img align="right" src="docs/assets/dcc-buddy-godot-icon.svg" width="32" height="32" alt="">
-</picture>
+<img align="right" src="docs/assets/icon.svg" width="72" height="72" alt="">
+
+The short way is in the [README](README.md#install). This page has every detail, for people and for AI
+assistants. The commands are called `dcc-mcp-godot`, like the original project. `pip install dcc-mcp-godot`
+would install that project, not Quackstage: use the address below. The two replace each other, so keep one of
+them per Python environment.
 
 ## Requirements
 
@@ -28,15 +30,15 @@ for any other installation. Common paths include:
 
 ## Agent quick path
 
-Install the official `dccmcp` CLI first using the
-[CLI instructions](README.md#install-or-update-the-cli); the `dcc-mcp-cli`
-binary remains a compatibility alias. The adapter wheel does not provide the
-CLI. Then install the released wheel into the Python environment that will run
-the adapter:
+Install the released wheel into the Python environment that will run the adapter:
 
 ```bash
-python -m pip install dcc-mcp-godot
+python -m pip install https://github.com/trixxlab/quackstage/releases/download/v1.0.0/dcc_mcp_godot-1.0.0-py3-none-any.whl
 ```
+
+The `dccmcp` command of the original project is optional. It lets an assistant
+that only has a terminal call the tools: see the
+[CLI instructions](docs/reference.md#install-or-update-the-cli).
 
 Plan first. Replace the example paths with the target project, Godot executable,
 and Python interpreter:
@@ -67,17 +69,14 @@ with `--instance-id <uuid>`; project-path readback is still mandatory.
 
 ## Manual install from a release archive
 
-The CLI-driven, receipt-backed agent path above is the standard path. The CI
-release workflow also builds a standalone `dcc-mcp-godot-<version>.zip` addon
-archive with a `.sha256` sidecar and attaches both to each GitHub Release, for
-users who copy files in manually or whose host cannot run the lifecycle CLI.
-These attachments first appear on the next published release; earlier releases
-do not include them. Publication to the Godot AssetLib is **pending** and is not
-yet available.
+The path above is the standard one. Each
+[release](https://github.com/trixxlab/quackstage/releases) also has the addon alone,
+`quackstage-addon-<version>.zip`, for people who copy the files themselves. The
+server of the wheel is still needed to talk to an AI. Quackstage is not in the
+Godot AssetLib.
 
-1. Download the archive from the GitHub Release's Assets section. Verify it
-   against the sidecar, for example
-   `sha256sum -c dcc-mcp-godot-<version>.zip.sha256`.
+1. Download the archive and `SHA256SUMS` from the release. Verify it with
+   `sha256sum --ignore-missing -c SHA256SUMS`, or `Get-FileHash` on Windows.
 2. Close the Godot editor, then extract the archive into the project so the tree
    lands at `<project>/addons/dcc_mcp_godot` (the ZIP root already contains
    `addons/`). Do not open the project between extraction and adoption: opening
@@ -124,10 +123,12 @@ diagnostic only; live typed readiness remains authoritative.
 
 ## Upgrade
 
-Upgrade the wheel, then transactionally replace the project addon:
+Upgrade the wheel, then transactionally replace the project addon. The address holds the
+version: take the latest from [the releases](https://github.com/trixxlab/quackstage/releases/latest).
+A project that uses the original dcc-mcp-godot switches to Quackstage in the same way.
 
 ```bash
-python -m pip install --upgrade dcc-mcp-godot
+python -m pip install --upgrade https://github.com/trixxlab/quackstage/releases/download/v1.0.0/dcc_mcp_godot-1.0.0-py3-none-any.whl
 dcc-mcp-godot upgrade /path/to/project --dcc-path /path/to/godot --python /path/to/python --dry-run --json
 dcc-mcp-godot upgrade /path/to/project --dcc-path /path/to/godot --python /path/to/python --yes --json
 ```
@@ -141,7 +142,13 @@ offers a **How to update...** entry that opens this guide; it is a pointer to
 the supported CLI path, not an in-editor updater, and live verification stays
 fail-closed.
 
+The previous addon is kept in `addons/.dcc_mcp_godot.cleanup-pending-<id>`, which Godot
+ignores, and the command ends with exit 50. Open the project to check that all is well, then
+delete that folder: the next install or upgrade waits for it.
+
 ## Uninstall
+
+Close Godot first.
 
 ```bash
 dcc-mcp-godot uninstall /path/to/project --dry-run --yes --json
@@ -151,7 +158,8 @@ python -m pip uninstall dcc-mcp-godot
 
 Uninstall requires the project receipt, validates its version, project and
 destination identity, regular-file paths, and SHA-256 values, then removes only
-the exact adapter-owned files and plugin configuration it created. Extra files,
+the exact adapter-owned files, what Godot derived from them, the plugin entry it
+created and the `DccMcpRuntimePeer` autoload of the plugin. Extra files,
 other plugins, comments, line endings, and unrelated project settings are
 preserved. Traversal, stale content, symlinks/reparse points, and malformed
 receipts fail closed before deletion.

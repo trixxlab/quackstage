@@ -199,7 +199,8 @@ def test_editor_plugin_fences_commit_before_runtime_forwarding() -> None:
 
 
 def test_broad_method_tool_is_truthful_compatibility_only() -> None:
-    readme = " ".join((ROOT / "README.md").read_text(encoding="utf-8").lower().split())
+    readme = (ROOT / "docs" / "reference.md").read_text(encoding="utf-8")
+    readme = " ".join(readme.lower().split())
     skill = (
         (ROOT / "src" / "dcc_mcp_godot" / "skills" / "godot-runtime" / "SKILL.md")
         .read_text(encoding="utf-8")

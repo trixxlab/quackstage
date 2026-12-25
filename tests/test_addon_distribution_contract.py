@@ -32,8 +32,9 @@ def test_manual_install_docs_cover_receipt_validity_and_telemetry():
     guide = (ROOT / "install.md").read_text(encoding="utf-8")
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     assert "dcc-mcp-godot adopt" in guide
-    assert "dcc-mcp-godot adopt" in readme
-    assert "AssetLib" in guide and "AssetLib" in readme
+    assert "AssetLib" in guide
+    # The name on PyPI belongs to the original project.
+    assert "pip install dcc-mcp-godot" not in readme
     assert "sha256" in guide.lower()
     assert "receipt-owned" in guide
     assert "DCC_MCP_DISABLE_TELEMETRY" in guide

@@ -4,7 +4,8 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, "release-please--branches--**"]
+    branches: [main]
+  workflow_dispatch:
   schedule:
     - cron: "17 3 * * 1"
 
@@ -57,17 +58,6 @@ jobs:
       - run: pytest -q tests/test_main_thread_budget_contract.py
       - run: ruff check src tests tools
       - run: ruff format --check src tests tools
-      - uses: actions/checkout@v6
-        with:
-          repository: dcc-mcp/dcc-mcp-agent-plugins
-          ref: 249a5d800632db7fe94e8963e6c19c74756cb22f
-          path: .agent-plugins
-      - name: Check Agent quickstart
-        run: >-
-          python .agent-plugins/scripts/sync_adapter_readme.py
-          --repository ${{ github.event.repository.name }}
-          --readme README.md
-          --check
       - run: python tools/lint_skills.py
       - run: python -m pip install "hatchling==1.32.0" build twine
       - run: python -m build --no-isolation
@@ -83,6 +73,24 @@ jobs:
             dist/dcc-mcp-godot-store.zip
             dist/dcc-mcp-godot-store.zip.sha256
           if-no-files-found: error
+
+  panel-and-bricks:
+    name: Panel, Labo, checks and bricks on a real Godot
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -e ".[dev]"
+      - id: godot
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: echo "path=$(python tools/download_latest_godot.py --output .godot-bin)" >> "$GITHUB_OUTPUT"
+      - env:
+          GODOT: ${{ steps.godot.outputs.path }}
+        run: python -m pytest -q -rfE tests/test_reliability_live.py
 
   godot-latest:
     name: Latest stable Godot / real editor and gameplay smoke

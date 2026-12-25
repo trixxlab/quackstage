@@ -1,6 +1,6 @@
 # Director · local test tools for Godot
 
-This branch starts at upstream v0.16.1. It keeps the original package name and version for compatibility. Identify a build by its Git commit and wheel digest. Use a separate virtual environment for each fork. Do not mix the two packages in one environment.
+Record what a player does, play it again frame by frame, and measure the running game.
 
 ## Enable on a disposable project
 

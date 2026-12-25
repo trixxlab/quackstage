@@ -72,6 +72,9 @@ from .install_project import (
     remove_receipt_if_unchanged as _remove_receipt_if_unchanged,
 )
 from .install_project import (
+    remove_runtime_autoload as _remove_runtime_autoload,
+)
+from .install_project import (
     rollback_addon as _rollback_addon,
 )
 from .install_project import (
@@ -808,7 +811,10 @@ def _addon_cleanup_deferred_result(
         {
             "id": "cleanup_backup",
             "status": "requires_restart",
-            "message": "Committed addon backup is preserved for deferred cleanup.",
+            "message": (
+                "The addon is in place. The previous one is kept in the folder below: open the "
+                "project, then delete that folder. The next install or upgrade waits for it."
+            ),
             "recovery": {"state": "preserved", "path": str(pending)},
         },
     ]
@@ -990,6 +996,9 @@ def _run_install(args: argparse.Namespace) -> tuple[int, dict[str, Any]]:
     except UnicodeDecodeError as exc:
         raise ReceiptError("project_file_unreadable") from exc
     updated_config, config_action = _enable_plugin(original_config)
+    if config_action == "preexisting" and state["receipt"] is not None:
+        # An upgrade finds the entry that the first install wrote: it still owns it.
+        config_action = state["receipt"]["plugin_config_action"]
     previous_receipt_bytes = (
         _read_regular_bytes(previous_receipt, "receipt_not_regular")
         if os.path.lexists(previous_receipt)
@@ -1241,6 +1250,18 @@ def _confirmation_required(project: Path) -> tuple[int, dict[str, Any]]:
     return INSTALL_EXIT_PREFLIGHT, result
 
 
+def _remove_generated_sidecars(owned_files: list[Path]) -> None:
+    """Remove the files that Godot derived from ours, such as plugin.gd.uid."""
+    for owned in owned_files:
+        for suffix in (".uid", ".import"):
+            sidecar = owned.with_name(owned.name + suffix)
+            try:
+                if stat.S_ISREG(os.lstat(sidecar).st_mode):
+                    sidecar.unlink()
+            except OSError:
+                continue
+
+
 def _run_uninstall(project: Path) -> tuple[int, dict[str, Any]]:
     project = project.resolve()
     state = _inspect_install(project)
@@ -1269,7 +1290,9 @@ def _run_uninstall(project: Path) -> tuple[int, dict[str, Any]]:
         original_config = original_snapshot["content"].decode("utf-8")
     except UnicodeDecodeError as exc:
         raise ReceiptError("project_file_unreadable") from exc
-    updated_config = _disable_plugin(original_config, receipt["plugin_config_action"])
+    updated_config = _remove_runtime_autoload(
+        _disable_plugin(original_config, receipt["plugin_config_action"])
+    )
     target_receipt = _receipt_path(project)
     receipt_bytes = _read_regular_bytes(target_receipt, "receipt_not_regular")
     parent_identities = _capture_owned_parents(destination, owned_files)
@@ -1306,7 +1329,10 @@ def _run_uninstall(project: Path) -> tuple[int, dict[str, Any]]:
             applied_project_snapshot = _write_project_file(
                 project_file, updated_config, original_snapshot
             )
-            if _inspect_install(project)["plugin_enabled"]:
+            if (
+                receipt["plugin_config_action"] != "preexisting"
+                and _inspect_install(project)["plugin_enabled"]
+            ):
                 raise OSError("project settings readback failed")
         receipt_backup.parent.mkdir(parents=True)
         os.replace(target_receipt, receipt_backup)
@@ -1367,6 +1393,7 @@ def _run_uninstall(project: Path) -> tuple[int, dict[str, Any]]:
             INSTALL_EXIT_REQUIRES_RESTART if locked else INSTALL_EXIT_INSTALL,
             result,
         )
+    _remove_generated_sidecars(owned_files)
     _remove_empty_owned_directories(destination, owned_files)
     try:
         shutil.rmtree(backup)

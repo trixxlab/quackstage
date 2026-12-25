@@ -1,5 +1,41 @@
 # Changelog
 
+## 1.0.0 (2026-12-25)
+
+First version of Quackstage, a fork of dcc-mcp-godot 0.16.1. A project that uses the original switches with
+`dcc-mcp-godot upgrade`: commands, folders and tool names are the same.
+
+### New
+
+- **Director Studio**: a panel that shows every action of the AI, asks before the risky ones, stops the AI and
+  brings the project back to a checkpoint. In English and in French.
+- **The Labo**: plays the game out of sight to look for crashes, finds the lines that broke it, compares two
+  versions, ranks variants and tunes settings towards a goal. A guard can play after each change.
+- **Checks** of the code, models, animations, levels, menus and releases, with what the AI has just broken
+  first, and repair of 3D models in a hidden Blender.
+- **Bricks**: game feel, characters, living music, surprises, clips, daily challenge, voices and a playground.
+  Music in 14 styles and 55 sounds are composed on the computer.
+- Recording and replay of the inputs of a running game, frame by frame, and comparison of measured sessions.
+
+### Better tools
+
+- `get_editor_errors` returns the errors of the editor and of the running game, with file, line and call stack.
+- An action interrupted by an error answers at once with that error. It used to look like a success, or to wait a
+  whole minute.
+- Clicks, keys and sequences wait until the game has seen them, and a covered button is reported.
+- Written values are converted to the type of the property and read back.
+- Each tool announces the parameters it really reads. The descriptions are much shorter for the AI.
+- Uninstalling takes away everything the addon wrote in `project.godot`. The game used to start with a missing
+  script.
+- The ten particle effects are visible in 3D, the right way up and in the right colours.
+
+### Different from the original
+
+- Installed from this repository. The name `dcc-mcp-godot` on PyPI belongs to the original project.
+- New name, logo and documentation. The former README is in `docs/reference.md`.
+
+The versions below are those of the original project.
+
 ## [0.16.1](https://github.com/dcc-mcp/dcc-mcp-godot/compare/v0.16.0...v0.16.1) (2026-12-20)
 
 

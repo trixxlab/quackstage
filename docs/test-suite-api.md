@@ -7,7 +7,7 @@ MCP client. No test framework plugin is required.
 
 ## Writing a suite
 
-Install the adapter into your project first (see [install.md](install.md)). The
+Install the adapter into your project first (see [install.md](../install.md)). The
 base class is installed at `res://addons/dcc_mcp_godot/mcp_test_suite.gd` and is
 registered as `class_name McpTestSuite`. Create a `res://tests/` directory and
 add files named `test_*.gd`:

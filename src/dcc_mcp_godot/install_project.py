@@ -19,6 +19,10 @@ RECEIPT_SCHEMA_VERSION = 1
 RECEIPT_TYPE = "dcc-mcp-install-receipt"
 
 _SECTION_RE = re.compile(r"(?m)^[ \t]*\[([^\]\r\n]+)\][ \t]*(?:[;#].*)?\r?$")
+_RUNTIME_AUTOLOAD_RE = re.compile(
+    r"(?m)^[ \t]*DccMcpRuntimePeer[ \t]*=[ \t]*"
+    r'"\*?res://addons/dcc_mcp_godot/runtime_peer\.gd"[ \t]*(?:\r?\n|\Z)'
+)
 _ENABLED_RE = re.compile(
     r"(?m)^(?P<prefix>[ \t]*enabled[ \t]*=[ \t]*PackedStringArray[ \t]*\()"
     r"(?P<values>[^\r\n]*)"
@@ -363,6 +367,28 @@ def disable_plugin(content: str, action: str = "entry_added") -> str:
         elif updated[:remove_start].endswith("\n"):
             remove_start -= 1
     return updated[:remove_start] + updated[section_end:]
+
+
+def remove_runtime_autoload(content: str) -> str:
+    """Remove the autoload that the plugin writes for itself, and nothing else.
+
+    The plugin takes it away when it is disabled in the editor. An uninstall happens with
+    the editor closed: the line would stay, and the game would start with a missing script.
+    """
+    sections = list(_SECTION_RE.finditer(content))
+    for index, section in reversed(list(enumerate(sections))):
+        if section.group(1).strip() != "autoload":
+            continue
+        start = section.end()
+        end = sections[index + 1].start() if index + 1 < len(sections) else len(content)
+        body = _RUNTIME_AUTOLOAD_RE.sub("", content[start:end])
+        if body == content[start:end]:
+            continue
+        if body.strip():
+            content = content[:start] + body + content[end:]
+        else:
+            content = content[: section.start()] + content[end:]
+    return content
 
 
 def read_project_settings(project_file: Path) -> str:

@@ -1,8 +1,11 @@
-# AGENTS.md — dcc-mcp-godot
+# AGENTS.md — Quackstage (fork of dcc-mcp-godot)
 
 > Godot 4 editor adapter for the DCC Model Context Protocol: a GDScript
 > `EditorPlugin` plus an `EngineDebugger` runtime peer, exposing on-demand
-> capability tools and a tested 2D arena-roguelike skill.
+> capability tools and a tested 2D arena-roguelike skill. Quackstage adds Director
+> Studio, the Labo, the checks and the bricks. Only the visible name changed: the
+> module, the addon folder, the commands and the environment variables keep the
+> original one, so that projects can switch.
 > Navigation map for AI agents, not a reference manual. Follow the links; do not
 > read everything up front.
 
@@ -65,7 +68,8 @@ dccmcp call <tool-slug> --json '{"key":"value"}'
 
 If a search returns a `next_step`, follow it to load a skill or describe a tool
 before calling it. If `dccmcp` is missing, obtain user consent before running
-the official install commands in the README. Keep an official build current
+the official install commands in
+[the reference](docs/reference.md#install-or-update-the-cli). Keep an official build current
 with `dccmcp update check` / `dccmcp update` — `update` stages the CLI for the
 next launch and does not update a running `dcc-mcp-server`.
 
@@ -91,7 +95,7 @@ dcc-mcp-godot install /path/to/project --dcc-path /path/to/godot --yes --json
 It is plan-first: JSON output, staged project updates, receipts, repair, live
 verification, upgrade, and receipt-owned uninstall. The legacy alias
 `dcc-mcp-godot-install <project>` still works but only installs — when using it,
-enable **DCC-MCP Godot** under **Project Settings > Plugins** manually.
+enable **Quackstage** under **Project Settings > Plugins** manually.
 
 ## Repo layout
 
@@ -111,25 +115,16 @@ enable **DCC-MCP Godot** under **Project Settings > Plugins** manually.
 
 ## Release
 
-- release-please drives versioning from Conventional Commits on `main`.
-- Whether a release is cut at all is a changelog question, not a prefix question: if every
-  commit in the batch lands in a `hidden: true` section the changelog entry is empty, and
-  release-please skips the whole batch — no release pull request, **no version bump**
-  (`strategies/base.ts` logs “No user facing commits found since … - skipping” when
-  `changelogEmpty()` finds only the heading line).
-- For `release-type: python`: `chore:`/`ci:`/`style:`/`refactor:`/`test:`/`build:` are
-  `hidden: true`; `docs:` is a **visible** `Documentation` section.
-- Only once a release *is* cut does the prefix choose the bump: breaking → major,
-  `feat:` → minor, anything else → patch
-  (`DefaultVersioningStrategy.determineReleaseType()`).
-- Use `chore:` when the batch should **not** cut a release; use `docs:` when doc-only work
-  should cut a patch release.
-- The version is mirrored into `pyproject.toml`,
-  `src/dcc_mcp_godot/__version__.py`, and the addon's
-  `godot_addon/addons/dcc_mcp_godot/plugin.cfg` (a `generic` extra-file whose
-  `version=` line carries the `x-release-please-version` marker); do not edit
-  those by hand. `tests/test_package.py` fails when the addon version drifts
-  from the package version.
+- Versions follow [SemVer](https://semver.org). Nothing is released by a plain push to `main`.
+- Write a `## X.Y.Z (date)` section in `CHANGELOG.md`, for people who use the tool.
+- `python tools/set_version.py X.Y.Z` changes `pyproject.toml`, `__version__.py`, the addon's
+  `plugin.cfg` and the download address in both READMEs and `install.md`. Don't edit them by hand;
+  `tests/test_release_workflow.py` fails when they disagree.
+- Once CI is green on `main`, push the tag `vX.Y.Z`. `release.yml` builds the wheel, the sdist, the addon
+  archive and their checksums, and publishes them on this repository.
+- Never publish to PyPI: `dcc-mcp-godot` there belongs to the original project.
+- To take the news of the original project: `git fetch upstream && git merge upstream/main`, then
+  regenerate the skills and run every test.
 
 ## Do / Don't
 
@@ -146,7 +141,7 @@ enable **DCC-MCP Godot** under **Project Settings > Plugins** manually.
   `.windsurfrules` at the root. This repo has no `docs/integrations/`; keep any
   vendor-specific notes here.
 - **Don't** hardcode an exact version in tests (`assert __version__ == "X.Y.Z"`)
-  — release-please bumps will break it. Use `>=` or read package metadata.
+  — the next version will break it. Use `>=` or read package metadata.
 - **Don't** commit build artifacts to the repo root (`dist/`, `build/`,
   `coverage.json`, `*.egg-info`, `.godot-bin/`).
 - **Don't** add AI-attribution footers to PR bodies or commit messages.

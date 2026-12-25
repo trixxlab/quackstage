@@ -4,7 +4,7 @@ A **brick** is a piece of game that works at once, in 2D and in 3D, in any kind 
 your project as ordinary scenes and scripts. It still works if you remove this addon, and there is no
 licence to buy, no account and no server.
 
-Open **DCC Buddy → Open Director Studio**, tab **Bricks**, and press **Add**. Or ask the AI: "make the hits
+Open **Quackstage → Open Director Studio**, tab **Bricks**, and press **Add**. Or ask the AI: "make the hits
 feel stronger", "compose a creepy music for the cave", "make it funny".
 
 ![The Bricks tab](images/bricks/panel.png)

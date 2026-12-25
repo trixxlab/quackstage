@@ -3,7 +3,7 @@
 `dcc-mcp-godot` lets an agent configure a supported MCP client without hand-writing
 the endpoint. There are two equivalent ways to get a ready-to-copy config:
 
-- **In the editor**: open the **DCC-MCP** toolbar menu and choose
+- **In the editor**: open the **Quackstage** toolbar menu and choose
   **Configure MCP client…**. Pick a client, optionally enter a loopback endpoint,
   press **Generate Config**, then **Copy to Clipboard**. Save the snippet to the
   target file and restart the client.

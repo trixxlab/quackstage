@@ -2,7 +2,7 @@
 
 ## Supported versions
 
-Security fixes are applied to the latest published release of `dcc-mcp-godot`.
+Security fixes are applied to the latest published release of Quackstage.
 Older releases receive fixes only when a published advisory explicitly says so.
 
 ## Reporting a vulnerability
@@ -10,15 +10,14 @@ Older releases receive fixes only when a published advisory explicitly says so.
 Please report suspected vulnerabilities through a **private** channel, never in
 a public GitHub issue, pull request, or discussion:
 
-- Use GitHub's **private vulnerability reporting** ("Report a vulnerability")
-  on this repository when it is enabled, or
-- email the maintainer privately using the address published on the project's
-  GitHub profile.
+- Use **Report a vulnerability** in the
+  [Security tab](https://github.com/trixxlab/quackstage/security/advisories/new) of this repository.
+- If the problem also exists in the original project, tell
+  [dcc-mcp-godot](https://github.com/dcc-mcp/dcc-mcp-godot/security) too, in private.
 
 Include the affected version, the host platform and Godot version, a minimal
-reproduction, the impact you observed, and any suggested fix. You should receive
-an acknowledgement within five working days. We will coordinate disclosure and
-credit with you before publishing an advisory.
+reproduction, the impact you observed, and any suggested fix. We will coordinate
+disclosure and credit with you before publishing an advisory.
 
 ## Local security model
 

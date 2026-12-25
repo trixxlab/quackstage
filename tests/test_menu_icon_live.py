@@ -37,6 +37,6 @@ def test_menu_icon_survives_first_import_and_reopen(tmp_path: Path) -> None:
         assert result.returncode == 0 and "SCRIPT ERROR" not in log, log
         assert "ICON_PENDING_AFTER_TEARDOWN=false" in log, log
         assert "ICON_PENDING_AFTER_IMPORT=false" in log, log
-        assert "ICON_AFTER_IMPORT=res://addons/dcc_mcp_godot/dcc-buddy-godot.svg" in log, log
+        assert "ICON_AFTER_IMPORT=res://addons/dcc_mcp_godot/quackstage.svg" in log, log
         if launch == "warm":
             assert "ICON_AT_SETUP=true" in log, log

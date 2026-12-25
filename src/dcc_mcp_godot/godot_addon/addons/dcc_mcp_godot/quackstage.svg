@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" role="img">
+<title>Quackstage</title>
+<rect width="32" height="32" rx="7" fill="#6B46E5"/><g transform="translate(-11.8 -.4) scale(.094)"><path d="M190 330C186 300 206 270 224 250C214 236 210 220 210 200C210 150 250 116 298 116C348 116 386 152 386 200C386 224 376 244 362 258C384 276 396 300 402 372H184L190 330Z" fill="#FFD23E"/><path d="M366 182C404 166 446 178 462 208C444 238 402 250 362 234Z" fill="#FF8A1F"/><circle cx="330" cy="192" r="20" fill="#1C1033"/><g transform="rotate(-9 292 128)"><path d="M214 148C210 60 244 28 292 28C340 28 374 60 370 148Z" fill="#1C1033"/><path d="M212 134H372V94H212Z" fill="#FF5D73"/><path d="M172 118C204 140 380 140 412 118C420 152 356 164 292 164C228 164 164 152 172 118Z" fill="#1C1033"/></g></g>
+</svg>

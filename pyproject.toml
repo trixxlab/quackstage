@@ -4,15 +4,16 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dcc-mcp-godot"
-version = "0.16.1"
-description = "DCC Buddy for Godot Engine — Build and inspect scenes in the Godot editor through MCP"
+version = "1.0.0"
+description = "Quackstage: build a Godot game with an AI assistant, and check its work (fork of dcc-mcp-godot)"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
 authors = [{ name = "loonghao", email = "hal.long@outlook.com" }]
+maintainers = [{ name = "Quackstage contributors" }]
 keywords = ["godot", "mcp", "game-development", "ai", "model-context-protocol"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 5 - Production/Stable",
   "License :: OSI Approved :: MIT License",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.9",
@@ -29,9 +30,11 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/dcc-mcp/dcc-mcp-godot"
-Repository = "https://github.com/dcc-mcp/dcc-mcp-godot"
-Issues = "https://github.com/dcc-mcp/dcc-mcp-godot/issues"
+Homepage = "https://github.com/trixxlab/quackstage"
+Repository = "https://github.com/trixxlab/quackstage"
+Issues = "https://github.com/trixxlab/quackstage/issues"
+Changelog = "https://github.com/trixxlab/quackstage/blob/main/CHANGELOG.md"
+"Original project" = "https://github.com/dcc-mcp/dcc-mcp-godot"
 
 [project.optional-dependencies]
 dev = ["build>=1.2", "pytest>=8", "ruff>=0.8", "twine>=6", "PyYAML>=6", "jsonschema>=4", "mcp>=1.30,<2; python_version >= '3.10'"]
