@@ -1,0 +1,95 @@
+{% extends "main.html" %}
+{% set home = page.meta.home %}
+{% block htmltitle %}<title>{{ page.meta.title }}</title>{% endblock %}
+{% block hero %}
+<section class="q-stage" id="stage" data-audio="{{ 'assets/audio/' | url }}">
+  <div class="q-scene">
+    <div class="q-beam" aria-hidden="true"></div>
+    <button class="q-duck" id="duck" type="button" aria-label="{{ home.duck }}">
+      <svg viewBox="70 10 400 440" aria-hidden="true">
+<g stroke="#1C1033" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+<path d="M98 262C96 246 112 240 122 252C142 278 172 290 204 284C226 280 236 268 238 250C222 236 214 218 214 198C214 154 250 122 296 122C342 122 378 156 378 200C378 222 370 240 356 254C384 274 402 304 402 338C402 402 344 434 262 434C160 434 100 392 98 316Z" fill="#FFD23E"/>
+<path d="M176 338C204 316 262 314 300 334C296 380 250 400 210 384C190 376 178 360 176 338Z" fill="#F6B21B"/>
+<path class="q-beak" d="M366 190C400 176 436 186 452 208C438 232 402 244 364 230Z" fill="#FF8A1F"/>
+<path d="M376 211C402 213 424 212 444 208" fill="none" stroke-width="9.8"/>
+</g>
+<circle cx="330" cy="186" r="15" fill="#1C1033"/><circle cx="335.500" cy="180.500" r="5" fill="#fff"/>
+<ellipse cx="318" cy="226" rx="15" ry="9" fill="#FF8A1F" opacity=".45"/>
+<g class="q-hat"><g transform="rotate(-9 292 128)" stroke="#1C1033" stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
+<path d="M222 128C218 66 248 36 292 36C336 36 366 66 362 128Z" fill="#1C1033"/>
+<path d="M222 128C221 118 222 108 223 100C268 110 316 110 361 100C362 108 363 118 362 128Z" fill="#FF5D73"/>
+<path d="M188 124C212 146 372 146 396 124C400 146 352 158 292 158C232 158 184 146 188 124Z" fill="#1C1033"/>
+</g>
+<path d="M250 78C254 64 264 56 276 53" transform="rotate(-9 292 128)" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" opacity=".55"/></g>
+      </svg>
+      <span class="q-quack" aria-hidden="true">{{ home.quack }}</span>
+    </button>
+    <div class="q-words">
+      <h1><img src="{{ home.line | url }}" alt="{{ home.motto }}" width="{{ home.line_width }}" height="{{ home.line_height }}"></h1>
+      <p class="q-pitch">{{ home.pitch }}</p>
+      <p class="q-actions">
+        <a class="q-button" href="{{ 'start/' | url }}">{{ home.install }}</a>
+        <a class="q-link" href="{{ config.repo_url }}">{{ home.source }}</a>
+      </p>
+      <p class="q-small">{{ home.small }}</p>
+    </div>
+  </div>
+  <div class="q-desk">
+    <div class="q-desk__inner">
+      <ol class="q-lamps" aria-label="{{ home.layers }}">
+        {% for lamp in home.lamps %}<li class="q-lamp"><i></i>{{ lamp }}</li>{% endfor %}
+      </ol>
+      <div class="q-controls" id="controls" hidden>
+        <button class="q-play" id="play" type="button" data-play="{{ home.play }}" data-stop="{{ home.stop }}" data-wait="{{ home.wait }}" data-error="{{ home.error }}">{{ home.play }}</button>
+        <fieldset class="q-styles">
+          <legend class="q-hidden">{{ home.style }}</legend>
+          {% for music in home.musics %}<label><input type="radio" name="music" value="{{ music.id }}"{% if loop.first %} checked{% endif %}><span>{{ music.name }}</span></label>{% endfor %}
+        </fieldset>
+        <label class="q-danger"><span>{{ home.calm }}</span><input id="danger" type="range" min="0" max="100" value="20" aria-label="{{ home.slider }}"><span>{{ home.danger }}</span></label>
+      </div>
+      <p class="q-caption">{{ home.music }}</p>
+    </div>
+  </div>
+</section>
+{% endblock %}
+{% block container %}
+<div class="md-content q-home md-typeset" data-md-component="content">
+  <a id="__skip" tabindex="-1"></a>
+  {% for act in home.acts %}
+  <section class="q-act">
+    <header>
+      <p class="q-act__number">{{ act.number }}</p>
+      <h2>{{ act.title }}</h2>
+      <div>
+        <p>{{ act.text }}</p>
+        <p><a href="{{ act.page | url }}">{{ act.link }}</a></p>
+      </div>
+    </header>
+    <div class="{{ act.kind }}"><img src="{{ act.image | url }}" alt="{{ act.alt }}" width="{{ act.width }}" height="{{ act.height }}" loading="lazy"></div>
+    {% if act.board %}
+    <div class="q-board" id="board" hidden>
+      <p>{{ act.board }}</p>
+      <div>{% for sound in home.sounds %}<button type="button" data-sound="{{ sound.id }}">{{ sound.name }}</button>{% endfor %}</div>
+    </div>
+    {% endif %}
+  </section>
+  {% endfor %}
+  <section class="q-play-script">
+    <h2>{{ home.script.title }}</h2>
+    <dl>
+      {% for line in home.script.lines %}<dt>{{ line.who }}</dt><dd>{% if line.stage %}<i>{{ line.stage }}</i> {% endif %}{{ line.says }}</dd>{% endfor %}
+    </dl>
+    <p class="q-small">{{ home.script.note }}</p>
+  </section>
+  <section class="q-finale">
+    <h2>{{ home.finale.title }}</h2>
+    <p>{{ home.finale.text }}</p>
+    {{ page.content }}
+    <p class="q-actions"><a class="q-button" href="{{ 'start/' | url }}">{{ home.finale.button }}</a> <a class="q-link" href="{{ 'games/' | url }}">{{ home.finale.games }}</a></p>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}
+{{ super() }}
+<script src="{{ 'assets/stage.js' | url }}"></script>
+{% endblock %}

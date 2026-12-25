@@ -1,0 +1,42 @@
+# The English site. common.toml is added at the end of this file by tools/build_site.py.
+[project]
+site_name = "Quackstage"
+site_url = "https://trixxlab.github.io/quackstage/"
+site_description = "Quackstage lets an AI assistant build your Godot game with you, and gives you the means to check its work."
+docs_dir = "en"
+site_dir = "html"
+theme.language = "en"
+theme.palette = [
+  { media = "(prefers-color-scheme)", primary = "custom", accent = "custom", toggle = { icon = "lucide/sun-moon", name = "Go to light colours" } },
+  { media = "(prefers-color-scheme: light)", scheme = "default", primary = "custom", accent = "custom", toggle = { icon = "lucide/sun", name = "Go to dark colours" } },
+  { media = "(prefers-color-scheme: dark)", scheme = "slate", primary = "custom", accent = "custom", toggle = { icon = "lucide/moon", name = "Follow the colours of the computer" } },
+]
+nav = [
+  { "Home" = "index.md" },
+  { "Install" = "start.md" },
+  { "Guides" = [
+    { "Director Studio" = "director-studio.md" },
+    { "The Labo" = "labo.md" },
+    { "Checks" = "checkup.md" },
+    { "Bricks" = "bricks.md" },
+    { "By kind of game" = "games.md" },
+  ] },
+  { "Tools" = "tools.md" },
+  { "Figures and limits" = "limits.md" },
+  { "Reference" = [
+    { "Installation in detail" = "install.md" },
+    { "Connect your AI" = "client-configuration.md" },
+    { "Technical reference" = "reference.md" },
+    { "Tests for your game" = "test-suite-api.md" },
+    { "Shader manual" = "shader-manual.md" },
+    { "UI textures" = "ui-texture.md" },
+    { "Scene previews" = "scene-preview.md" },
+    { "Record and replay" = "director.md" },
+    { "Compare sessions" = "director_lab.md" },
+    { "Playtest actions" = "playtest-actions.md" },
+    { "Tool surface" = "tool-surface.md" },
+    { "Server configuration" = "server-configuration.md" },
+    { "Bridge capacity" = "bridge-capacity.md" },
+    { "Changes" = "changelog.md" },
+  ] },
+]

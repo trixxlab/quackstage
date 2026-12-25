@@ -1,0 +1,68 @@
+{
+  "layers": [
+    "chords",
+    "melody",
+    "bass",
+    "drums",
+    "extra"
+  ],
+  "margin": 0.25,
+  "musics": {
+    "epic": {
+      "key": "C",
+      "scale": "minor",
+      "seconds": 17.9439229024943,
+      "seed": 2,
+      "steps": [
+        0.0,
+        0.15,
+        0.3,
+        0.5,
+        0.8
+      ],
+      "tempo": 107.0
+    },
+    "horror": {
+      "key": "B",
+      "scale": "phrygian",
+      "seconds": 15.7376870748299,
+      "seed": 7,
+      "steps": [
+        0.0,
+        0.15,
+        0.3,
+        0.5,
+        0.8
+      ],
+      "tempo": 61.0
+    },
+    "kazoo": {
+      "key": "Bb",
+      "scale": "major",
+      "seconds": 16.1344444444444,
+      "seed": 4,
+      "steps": [
+        0.0,
+        0.15,
+        0.3,
+        0.5,
+        0.8
+      ],
+      "tempo": 119.0
+    }
+  },
+  "sounds": [
+    "quack",
+    "sad_trombone",
+    "air_horn",
+    "boing",
+    "fart",
+    "ta_da",
+    "uh_oh",
+    "honk",
+    "drum_joke",
+    "laugh",
+    "splat",
+    "coin"
+  ]
+}

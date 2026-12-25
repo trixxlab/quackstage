@@ -109,20 +109,19 @@ suivante ajoute ses pages.
 - ✅ Installation en deux commandes, versions numérotées, guide pour contribuer.
 - Modèles de signalement.
 
-**Le site**, en français et en anglais
+**Le site**, en français et en anglais : 🟡 construit par `tools/build_site.py`, pas encore en ligne
 
 | Page | Contenu |
 | --- | --- |
 | Accueil | Ce que ça fait, en images |
 | Démarrer | Installé et utile en 5 minutes |
 | Par type de jeu | « Je veux faire un monde de cubes » : quelles briques, dans quel ordre |
-| Briques | Une page chacune : image, exemple, réglages, coût, limites |
+| Briques | Toutes sur une page : exemple, réglages, limites (une page chacune quand il y en aura plus) |
 | Outils | Créée à partir du code, donc toujours à jour |
-| Performances | Les chiffres mesurés, avec le PC et la méthode |
-| Limites | Ce que ça ne fait pas, dit franchement |
+| Chiffres et limites | Les mesures, avec le PC et la méthode, et ce que ça ne fait pas, dit franchement |
 
 Hébergement prévu : [GitHub Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits)
-(1 Go de site, 100 Go de trafic par mois). Outil prévu : [Zensical](https://github.com/zensical/zensical), car
+(1 Go de site, 100 Go de trafic par mois). Outil : [Zensical](https://github.com/zensical/zensical), car
 [MkDocs Material](https://squidfunk.github.io/mkdocs-material/) s'arrête le 5 mai 2027 et le recommande.
 
 ### Phase 4. Les mondes 🔴

@@ -1,0 +1,31 @@
+# Le site en français. tools/build_site.py ajoute common.toml à la fin de ce fichier.
+[project]
+site_name = "Quackstage"
+site_url = "https://trixxlab.github.io/quackstage/fr/"
+site_description = "Avec Quackstage, une IA construit ton jeu Godot avec toi, et tu as de quoi vérifier son travail."
+docs_dir = "fr"
+site_dir = "html/fr"
+theme.language = "fr"
+theme.palette = [
+  { media = "(prefers-color-scheme)", primary = "custom", accent = "custom", toggle = { icon = "lucide/sun-moon", name = "Passer en clair" } },
+  { media = "(prefers-color-scheme: light)", scheme = "default", primary = "custom", accent = "custom", toggle = { icon = "lucide/sun", name = "Passer en sombre" } },
+  { media = "(prefers-color-scheme: dark)", scheme = "slate", primary = "custom", accent = "custom", toggle = { icon = "lucide/moon", name = "Suivre les couleurs de l'ordinateur" } },
+]
+nav = [
+  { "Accueil" = "index.md" },
+  { "Installer" = "start.md" },
+  { "Guides" = [
+    { "Director Studio" = "director-studio.md" },
+    { "Le Labo" = "labo.md" },
+    { "Les contrôles" = "checkup.md" },
+    { "Les briques" = "bricks.md" },
+    { "Par type de jeu" = "games.md" },
+  ] },
+  { "Outils" = "tools.md" },
+  { "Chiffres et limites" = "limits.md" },
+  { "La suite" = [
+    { "Feuille de route" = "feuille-de-route.md" },
+    { "La grande liste d'idées" = "idees.md" },
+  ] },
+  { "Référence (en anglais)" = "https://trixxlab.github.io/quackstage/reference/" },
+]

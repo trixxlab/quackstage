@@ -37,3 +37,6 @@ dist/
 /.serena/
 /.trae/
 /.windsurf/
+
+# The web site, made by tools/build_site.py
+/.site/

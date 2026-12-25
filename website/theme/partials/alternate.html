@@ -1,0 +1,9 @@
+{#- Goes to the same page in the other language when there is one, and to its home page otherwise. -#}
+{% set here = page.url | replace("/", "") %}
+<div class="md-header__option q-languages">
+  {% for alt in config.extra.alternate %}
+    {% if alt.lang != config.theme.language %}
+      <a href="{{ alt.link }}{% if here in config.extra.twins and here != 'index' %}{{ page.url }}{% endif %}" hreflang="{{ alt.lang }}" lang="{{ alt.lang }}" class="q-language">{{ alt.name }}</a>
+    {% endif %}
+  {% endfor %}
+</div>

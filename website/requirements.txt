@@ -1,0 +1,3 @@
+# The web site only. Nothing here is needed to use Quackstage.
+zensical==0.1.8
+pyyaml==6.0.5

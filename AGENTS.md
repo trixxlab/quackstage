@@ -107,7 +107,8 @@ enable **Quackstage** under **Project Settings > Plugins** manually.
 | `src/dcc_mcp_godot/schemas/` | `playtest_actions_manifest_v1.schema.json` |
 | `tests/` | pytest suite plus `tests/live_godot_smoke.py`, `tests/probe_windowed_preview.py` (windowed scene-preview lane) and `tests/godot_project/` |
 | `tests/preview_frame_metrics.py` | stdlib PNG metrics and the two-tier scene-preview acceptance judgement |
-| `tools/` | `generate_capability_skills.py`, `lint_skills.py`, `download_latest_godot.py` |
+| `tools/` | `generate_capability_skills.py`, `lint_skills.py`, `download_latest_godot.py`, `build_site.py` |
+| `website/` | Home page, theme, texts and sounds of the web site. The guides are read from `docs/` and `docs/fr/`: keep both languages alike |
 | `install.md` | Install / status / repair / upgrade / uninstall, with JSON and exit codes |
 | `docs/playtest-actions.md` | Typed playtest action contract |
 | `docs/client-configuration.md` | In-editor dock and `client_config` tool: supported clients, generated config, and the loopback-only guarantee |

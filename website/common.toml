@@ -1,0 +1,27 @@
+
+# --- What both languages share ---
+site_author = "Quackstage contributors"
+copyright = "MIT licence · Fork of <a href=\"https://github.com/dcc-mcp/dcc-mcp-godot\">dcc-mcp-godot</a> · Not affiliated with the Godot Foundation"
+repo_url = "https://github.com/trixxlab/quackstage"
+repo_name = "trixxlab/quackstage"
+extra_css = ["assets/site.css"]
+theme.custom_dir = "theme"
+theme.logo = "assets/icon.svg"
+theme.favicon = "assets/icon-small.svg"
+# Nothing is asked from another site, not even a font: nobody learns who reads these pages.
+theme.font = false
+theme.features = [
+  "content.code.copy",
+  "navigation.footer",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.tabs.sticky",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+  "toc.follow",
+]
+extra.alternate = [
+  { name = "English", link = "/quackstage/", lang = "en" },
+  { name = "Français", link = "/quackstage/fr/", lang = "fr" },
+]
