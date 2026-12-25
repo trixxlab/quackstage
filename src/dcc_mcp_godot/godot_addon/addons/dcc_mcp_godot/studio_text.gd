@@ -126,6 +126,10 @@ const ACTIONS := {
 	"check_world": ["Explore a level", "Explore un niveau"],
 	"check_interface": ["Check the screens", "Contrôle les écrans"],
 	"repair_model": ["Repair a 3D model", "Répare un modèle 3D"],
+	"add_brick": ["Add a brick", "Ajoute une brique"],
+	"remove_brick": ["Remove a brick", "Retire une brique"],
+	"compose_music": ["Compose a music", "Compose une musique"],
+	"make_sounds": ["Make sounds", "Fabrique des sons"],
 	"simulate_key": ["Press a key", "Appuie sur une touche"],
 	"simulate_mouse_click": ["Click in the game", "Clique dans le jeu"],
 	"simulate_mouse_move": ["Move the mouse", "Bouge la souris"],
@@ -244,6 +248,35 @@ const TEXT := {
 	"lab_step_spread": ["Trying very different settings…", "Essaie des réglages très différents…"],
 	"lab_step_refine": ["Coming closer to the goal…", "Se rapproche du but…"],
 	"lab_step_check_best": ["Checking the best settings on other games…", "Vérifie les meilleurs réglages sur d'autres parties…"],
+	"bricks": ["Bricks", "Briques"],
+	"bricks_add": ["Add", "Ajouter"],
+	"bricks_remove": ["Remove", "Retirer"],
+	"bricks_there": ["in the project", "dans le projet"],
+	"bricks_added": ["%s is in the project.", "%s est dans le projet."],
+	"bricks_removed": ["%s is gone from the project.", "%s n'est plus dans le projet."],
+	"bricks_kept": ["These files stay, because you changed them: %s", "Ces fichiers restent, parce que tu les as modifiés : %s"],
+	"bricks_music": ["Compose a music", "Composer une musique"],
+	"bricks_surprise": ["Surprise me", "Surprends-moi"],
+	"bricks_dice": ["Another", "Une autre"],
+	"bricks_dice_hint": ["Composes another music in this style. There are thousands of them.", "Compose une autre musique dans ce style. Il y en a des milliers."],
+	"bricks_listen": ["Listen", "Écouter"],
+	"bricks_stop": ["Stop", "Arrêter"],
+	"bricks_calm": ["Calm", "Calme"],
+	"bricks_danger": ["Danger", "Danger"],
+	"bricks_danger_hint": ["In a game, the music goes from one to the other by itself.", "Dans un jeu, la musique passe de l'un à l'autre toute seule."],
+	"bricks_about_music": ["%s no. %d, %d beats per minute", "%s n°%d, %d battements par minute"],
+	"bricks_name": ["Name of the file", "Nom du fichier"],
+	"bricks_keep": ["Keep", "Garder"],
+	"bricks_keep_hint": ["Writes it in res://music, with its layers and its notes (.mid).", "L'écrit dans res://music, avec ses couches et ses notes (.mid)."],
+	"bricks_sounds": ["Sounds", "Sons"],
+	"bricks_game": ["Game", "Jeu"],
+	"bricks_interface": ["Menus", "Menus"],
+	"bricks_funny": ["Silly", "Rigolos"],
+	"bricks_keep_sound": ["Keep", "Garder"],
+	"bricks_keep_sound_hint": ["Writes the last sound heard in res://sounds, with three variations.", "Écrit le dernier son entendu dans res://sounds, avec trois variantes."],
+	"bricks_saved": ["Written: %s", "Écrit : %s"],
+	"bricks_making_sounds": ["Making the sounds…", "Fabrique les sons…"],
+	"bricks_making_music": ["Composing…", "Compose…"],
 	"checks": ["Checks", "Contrôles"],
 	"check_button_code": ["Code and files", "Code et fichiers"],
 	"check_button_models": ["3D models and animations", "Modèles 3D et animations"],
@@ -415,7 +448,7 @@ static func _target_of(_name: String, params) -> String:
 	if not params is Dictionary: return ""
 	if params.has("keycode"): return OS.get_keycode_string(int(params.keycode))
 	var place := ""
-	for key in ["node_path", "path", "scene", "from_path", "scene_path", "script_path", "source_path", "target_path", "player_path", "text", "action", "key", "plugin_name", "query", "suite"]:
+	for key in ["node_path", "path", "scene", "from_path", "scene_path", "script_path", "source_path", "target_path", "player_path", "text", "action", "key", "plugin_name", "query", "suite", "brick", "style"]:
 		if params.has(key) and not str(params[key]).is_empty():
 			place = str(params[key])
 			break

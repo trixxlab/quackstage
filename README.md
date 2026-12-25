@@ -221,19 +221,22 @@ The original `godot-project`, `godot-scene`, and `godot-roguelike` skills remain
 
 ## Capability skills
 
-The adapter groups 184 fine-grained tools into 26 independently loadable domains:
+The adapter groups 244 fine-grained tools into 40 independently loadable domains:
 
 | Domains | Tools |
 | --- | ---: |
-| Project, scene management, node, script, editor | 49 |
-| Input and runtime | 27 |
-| Animation and AnimationTree | 14 |
-| 3D scene, physics, particles, navigation, audio | 29 |
-| TileMap, Theme/UI, shader, resource | 25 |
+| Project, project management, files, assets, resource | 26 |
+| Scene, scene management, node, script, C#, editor | 55 |
+| Input and runtime | 28 |
+| Animation, presets and AnimationTree | 16 |
+| 3D scene, CSG, GridMap, physics, particles, navigation, audio, cameras | 43 |
+| TileMap, Theme/UI, shader, visual shader | 23 |
 | VFX | 5 |
-| Batch/refactor, analysis, testing/QA, profiling, export | 23 |
+| Batch/refactor, analysis, testing/QA, profiling, export | 29 |
 | Labo: hidden games, cause of a bug, comparison, variants, tuning | 8 |
 | Checkup: code, models, levels, menus, release, model repair | 4 |
+| Bricks: game feel, characters, music, sounds, party, clips | 5 |
+| Roguelike | 2 |
 
 Runtime tools use the official `EditorDebuggerPlugin` and `EngineDebugger` channel, so input
 events and game-node operations run in the game process rather than the editor process. Enabling
@@ -305,6 +308,16 @@ The **Checks** tab reads the code, the 3D models and the animations, walks every
 player's own body, shows the menus on every screen, and says whether the game is ready to publish. It
 tells what the AI has just broken from what was already there, and repairs a copy of a heavy or damaged
 model in a hidden Blender. See [Checks](docs/checkup.md).
+
+### Bricks: feel, music and laughs
+
+The **Bricks** tab adds pieces that work at once in any game, 2D or 3D: hits that are felt, characters that
+jump well, music composed on your computer that follows the danger (cats and kazoos included), 55 sounds, 22
+silly surprises that players or Twitch viewers vote for, a key that writes a vertical clip of the last
+seconds, and a daily challenge to paste anywhere. They are ordinary scenes and scripts: no account, no server,
+and they stay if you remove this addon. See [Bricks](docs/bricks.md).
+
+![Eight moments of the playground](docs/images/bricks/playground.jpg)
 
 ### Errors, waiting and real input
 

@@ -1,6 +1,8 @@
 # Feuille de route : la boîte à outils complète pour Godot
 
-Proposée le 24 décembre 2026, pour Godot 4.8. **À valider : rien de ce qui suit n'est commencé.**
+Proposée le 24 décembre 2026, pour Godot 4.8, et **validée le même jour**, avec la priorité au son, au plaisir de
+jeu et au rire. Fait depuis : une partie de la phase 0, les particules et la [première série de
+briques](bricks.md).
 
 ## Le but
 
@@ -23,7 +25,7 @@ Quatre règles valent partout :
 2. **Rien d'enfermé.** Le résultat est fait de scènes et de scripts Godot ordinaires. Il marche même si l'on
    retire l'extension.
 3. **Réutiliser avant de réécrire.** Quand une bonne extension libre existe, on la branche. On écrit ce qui manque.
-4. **Peu d'outils, mais puissants.** Le dépôt en a déjà 184. Une brique en ajoute 2 à 4, chargés seulement quand
+4. **Peu d'outils, mais puissants.** Le dépôt en a déjà 244. Une brique en ajoute 2 à 4, chargés seulement quand
    on en a besoin, sinon l'IA s'y perd.
 
 Une brique est **finie** quand elle a : son outil, son bouton, son contrôle automatique, sa page avec image, son
@@ -39,12 +41,14 @@ exemple, et son coût mesuré sur un PC connu.
 | Effets de combat et feu | Quelques effets soignés | Moyen |
 | Lumière et matériaux 3D | Une lumière, un matériau à la fois | Faible |
 | Interfaces | Un thème, réglage par réglage | Faible |
-| Particules | 3 réglages prévus pour la 2D | **À refaire** |
+| Particules | 10 effets, en 2D et en 3D | Bon |
+| Sensations, personnages, musique, sons | 8 briques, 14 styles de musique, 55 sons | Bon |
+| À partager et pour rire | Clips, défi du jour, 22 surprises, votes Twitch | Bon |
 | Terrain, cubes, planètes, eau, végétation, météo | Rien | Absent |
 | Inventaire, dialogues, sauvegarde, réseau, foules | Rien | Absent |
 
-Deux défauts trouvés en préparant cette page : une particule 3D créée par l'outil est invisible, car aucune forme
-ne lui est donnée, et son réglage « feu » part vers le bas à 60 m/s.
+Deux défauts trouvés en préparant cette page, réparés depuis : une particule 3D créée par l'outil était invisible, car
+aucune forme ne lui était donnée, et son réglage « feu » partait vers le bas à 60 m/s.
 
 ## Les phases
 

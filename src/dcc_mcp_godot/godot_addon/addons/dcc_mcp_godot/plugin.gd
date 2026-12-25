@@ -674,6 +674,10 @@ func _run_bridge_request(message: Dictionary) -> void:
 		# These answer by themselves, once the hidden games have been played.
 		_studio.lab.request(request_id, name, message.get("params", {}) as Dictionary)
 		return
+	if Studio.Bricks.handles(name):
+		# Sounds are made in threads: the answer comes when the files are written.
+		_studio.bricks.request(request_id, name, message.get("params", {}) as Dictionary)
+		return
 	var result: Dictionary = _commands.execute(
 		str(message.get("method", "")),
 		message.get("params", {}) as Dictionary,

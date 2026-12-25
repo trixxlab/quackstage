@@ -7,6 +7,7 @@ const Studio = preload("res://addons/dcc_mcp_godot/studio.gd")
 const Text = preload("res://addons/dcc_mcp_godot/studio_text.gd")
 const LabPanel = preload("res://addons/dcc_mcp_godot/lab_panel.gd")
 const CheckPanel = preload("res://addons/dcc_mcp_godot/check_panel.gd")
+const BrickPanel = preload("res://addons/dcc_mcp_godot/brick_panel.gd")
 
 const LEVEL_COLORS := {
 	"read": Color("8f98a3"),
@@ -46,6 +47,7 @@ var _notice: Label
 var _detail: TextEdit
 var _lab: LabPanel
 var _checks: CheckPanel
+var _bricks: BrickPanel
 var _dialog: ConfirmationDialog
 var _dialog_text: Label
 var _dialog_files: ItemList
@@ -294,15 +296,20 @@ func _build_feed() -> Control:
 	_checks = CheckPanel.new()
 	_checks.name = "Checks"
 	_checks.setup(_studio, _lab)
+	_bricks = BrickPanel.new()
+	_bricks.name = "Bricks"
+	_bricks.setup(_studio)
+	box.add_child(_bricks.shelf)
 	return box
 
 
-# The report of the Labo takes the place of the activity.
+# The report of the Labo, or the shelf of bricks, takes the place of the activity.
 func _on_tab_changed(_index: int) -> void:
-	var in_lab := _side.get_current_tab_control() in [_lab, _checks]
-	_lab.report.visible = in_lab
-	_feed.visible = not in_lab
-	_feed_empty.visible = not in_lab and _rows.is_empty()
+	var tab := _side.get_current_tab_control()
+	_lab.report.visible = tab in [_lab, _checks]
+	_bricks.shelf.visible = tab == _bricks
+	_feed.visible = not _lab.report.visible and not _bricks.shelf.visible
+	_feed_empty.visible = _feed.visible and _rows.is_empty()
 
 
 func _rebuild_feed() -> void:
@@ -428,11 +435,13 @@ func _build_side() -> Control:
 	_side.add_child(_detail)
 	_side.add_child(_lab)
 	_side.add_child(_checks)
+	_side.add_child(_bricks)
 	_side.tab_changed.connect(_on_tab_changed)
 	_side.set_tab_title(0, Text.get_text("checkpoints"))
 	_side.set_tab_title(1, Text.get_text("details"))
 	_side.set_tab_title(2, Text.get_text("lab"))
 	_side.set_tab_title(3, Text.get_text("checks"))
+	_side.set_tab_title(4, Text.get_text("bricks"))
 	return _side
 
 

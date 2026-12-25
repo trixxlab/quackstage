@@ -4,6 +4,7 @@ extends RefCounted
 const UITexture = preload("res://addons/dcc_mcp_godot/ui_texture.gd")
 const PropertyCodec = preload("res://addons/dcc_mcp_godot/property_codec.gd")
 const LogSupport = preload("res://addons/dcc_mcp_godot/log_support.gd")
+const ParticlePresets = preload("res://addons/dcc_mcp_godot/particle_presets.gd")
 
 const MAX_TEXT_BYTES := 1000000
 const MAX_RESULTS := 500
@@ -2667,6 +2668,8 @@ func _verify_addon_integrity(params: Dictionary) -> Dictionary:
 		var rel := present.trim_prefix(addon_dir + "/")
 		if rel == manifest_name: continue
 		if rel.ends_with(".uid"): continue
+		# Written by Godot next to each picture it imports, the addon's icon included.
+		if rel.ends_with(".import") and declared.has(rel.trim_suffix(".import")): continue
 		if not declared.has(rel): problems.append("unexpected:%s" % rel)
 	for name in declared.keys():
 		var key := str(name)
@@ -3700,7 +3703,9 @@ func _add_raycast(params: Dictionary) -> Dictionary:
 
 func _create_particles(params: Dictionary) -> Dictionary:
 	var is_3d := bool(params.get("is_3d", false))
-	return _add_node({"type": "GPUParticles3D" if is_3d else "GPUParticles2D", "name": params.get("name", "Particles"), "parent_path": params.get("parent_path", "."), "properties": params.get("properties", {})})
+	var added := _add_node({"type": "GPUParticles3D" if is_3d else "GPUParticles2D", "name": params.get("name", "Particles"), "parent_path": params.get("parent_path", "."), "properties": params.get("properties", {})})
+	if not added.has("__error__"): ParticlePresets.make_visible(_scene_node(added.path))
+	return added
 
 
 func _particle_node(params: Dictionary) -> Node:
@@ -3742,18 +3747,21 @@ func _set_particle_color_gradient(params: Dictionary) -> Dictionary:
 
 
 func _apply_particle_preset(params: Dictionary) -> Dictionary:
-	var presets := {
-		"fire": {"direction": Vector3(0, -1, 0), "spread": 12.0, "initial_velocity_min": 60.0, "initial_velocity_max": 110.0, "gravity": Vector3(0, -20, 0)},
-		"smoke": {"direction": Vector3(0, -1, 0), "spread": 25.0, "initial_velocity_min": 10.0, "initial_velocity_max": 25.0, "gravity": Vector3(0, -5, 0)},
-		"sparks": {"direction": Vector3(0, -1, 0), "spread": 65.0, "initial_velocity_min": 120.0, "initial_velocity_max": 220.0, "gravity": Vector3(0, 180, 0)},
-	}
 	var preset := str(params.get("preset", "fire"))
-	if not presets.has(preset): return _error("preset must be fire, smoke, or sparks")
-	var material := _particle_material(params)
-	if material == null: return _error("Particle node not found")
-	var written := _write_properties(material, presets[preset])
+	if not ParticlePresets.PRESETS.has(preset): return _error("preset must be %s" % ", ".join(ParticlePresets.PRESETS.keys()))
+	var size = params.get("size", 1.0)
+	if not _finite_shader_number(size) or size < 0.01 or size > 100.0: return _error("size must be a finite number between 0.01 and 100")
+	var node := _particle_node(params)
+	if node == null: return _error("Particle node not found")
+	var values := ParticlePresets.values(preset, node is GPUParticles3D, float(size))
+	# A material shared with another emitter keeps its settings.
+	var material := ParticleProcessMaterial.new()
+	var written := _write_properties(material, values.material)
+	if not written.has("error"): written = _write_properties(node, values.node)
 	if written.has("error"): return _error(written.error)
-	return _with_warnings({"applied": true, "preset": preset}, written)
+	node.process_material = material
+	ParticlePresets.apply_look(node, preset)
+	return _with_warnings({"applied": true, "preset": preset, "one_shot": values.node.one_shot}, written)
 
 
 func _setup_navigation_node(action: String, params: Dictionary) -> Dictionary:

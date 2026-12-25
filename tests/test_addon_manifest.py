@@ -135,6 +135,19 @@ def test_generated_uid_metadata_does_not_fail_verification(addon_dir: Path) -> N
     assert "plugin.gd.uid" not in document["files"]
 
 
+def test_import_metadata_is_accepted_only_next_to_its_picture(addon_dir: Path) -> None:
+    """Godot imports the addon's icon at once, which used to refuse every reload."""
+    (addon_dir / "icon.svg").write_text("<svg/>", encoding="utf-8")
+    document = addon_manifest.build_manifest(addon_dir)
+    (addon_dir / "icon.svg.import").write_text("[remap]\n", encoding="utf-8")
+    report = addon_manifest.verify_manifest(addon_dir, document)
+    assert report["ok"] is True, report["problems"]
+    assert "icon.svg.import" not in document["files"]
+    (addon_dir / "alone.svg.import").write_text("[remap]\n", encoding="utf-8")
+    report = addon_manifest.verify_manifest(addon_dir, document)
+    assert report["problems"] == ["unexpected:alone.svg.import"]
+
+
 def test_hidden_files_are_covered_by_manifest_and_detected_as_extra(
     addon_dir: Path,
 ) -> None:

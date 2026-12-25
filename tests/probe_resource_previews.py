@@ -67,7 +67,16 @@ def run(godot: str, out: Path, limit: int | None = None, windowed: bool = False)
         # skips the windowed preview lane. Keep this list in sync with the
         # scripts the addon preloads.
         for name in [
+            "brick_list.gd",
+            "brick_panel.gd",
+            "bricks.gd",
             "capabilities.gd",
+            "music_composer.gd",
+            "music_maker.gd",
+            "music_styles.gd",
+            "particle_presets.gd",
+            "sound_library.gd",
+            "sound_synth.gd",
             "ui_texture.gd",
             "plugin.gd",
             "commands.gd",

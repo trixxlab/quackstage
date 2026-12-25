@@ -40,9 +40,13 @@ def _is_generated(path: Path, root: Path | None = None) -> bool:
 
     A user or nested addon may legitimately ship ``sub/.dcc-mcp-manifest.json``;
     excluding it by basename would make verification report it as missing and
-    refuse reload. ``.uid`` metadata remains excluded at every depth.
+    refuse reload. ``.uid`` and ``.import`` metadata remains excluded at every depth.
     """
     if path.name.endswith(GENERATED_SUFFIXES):
+        return True
+    # Godot also writes an ``.import`` file next to each picture it imports. One
+    # that stands alone, or next to an undeclared file, is still unexpected.
+    if path.suffix == ".import" and path.with_suffix("").is_file():
         return True
     if path.name != MANIFEST_NAME:
         return False

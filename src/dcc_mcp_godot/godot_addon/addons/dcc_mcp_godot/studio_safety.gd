@@ -51,7 +51,7 @@ const READS := [
 	"get_theme_info", "visual_shader_get_graph", "tilemap_get_cell", "tilemap_get_info",
 	"tilemap_get_used_cells", "query_navigation_path", "validate_script",
 	"batch_get_properties", "monitor_properties", "clear_output", "scan_project_files",
-	"open_scene", "set_editor_selection", "list_checkpoints", "lab_result",
+	"open_scene", "set_editor_selection", "list_checkpoints", "lab_result", "list_bricks",
 ]
 
 const GAMES := [
@@ -66,7 +66,7 @@ const GAMES := [
 ]
 
 const WRITES := [
-	"repair_model",
+	"repair_model", "add_brick", "compose_music", "make_sounds",
 	"project.write_script", "scene.create_node", "scene.set_property", "scene.save",
 	"create_animation", "add_animation_track", "set_animation_keyframe",
 	"create_animation_tree", "set_tree_parameter", "add_state_machine_state",
@@ -101,6 +101,7 @@ const RISKS := {
 	"delete_node": "delete",
 	"delete_scene": "delete",
 	"remove_animation": "delete",
+	"remove_brick": "delete",
 	"tilemap_clear": "delete",
 	"gridmap_clear": "delete",
 	"remove_autoload": "setup",

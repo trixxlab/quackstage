@@ -168,7 +168,7 @@ def test_game_tools_match_the_running_game(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("suite", "minimum"),
     [
-        ("editor", 50),
+        ("editor", 54),
         ("play", 16),
         ("studio", 52),
         ("lab", 47),
@@ -176,6 +176,7 @@ def test_game_tools_match_the_running_game(tmp_path: Path) -> None:
         ("world", 14),
         ("screens", 13),
         ("tune", 10),
+        ("bricks", 110),
     ],
 )
 def test_editor_tools_match_the_project(tmp_path: Path, suite: str, minimum: int) -> None:

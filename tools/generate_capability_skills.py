@@ -470,6 +470,20 @@ CATEGORIES = {
             "Repair and lighten a copy of a 3D model in a hidden Blender.",
         ),
     ],
+    "bricks": [
+        (
+            "list_bricks",
+            "List the ready-made game pieces, music styles and sounds, and what the project has.",
+        ),
+        (
+            "add_brick",
+            "Add a ready-made piece: living music, game feel, characters, party effects, "
+            "shareable clips, daily challenge, voices.",
+        ),
+        ("remove_brick", "Remove a piece and keep the files that a person changed."),
+        ("compose_music", "Compose a looping music in five layers that follows the danger."),
+        ("make_sounds", "Make sound effects: game, interface and funny ones."),
+    ],
     "profiling": [
         ("get_performance_monitors", "Return runtime Performance monitor values."),
         ("get_editor_performance", "Return editor process memory and frame summary."),
@@ -527,6 +541,7 @@ DESTRUCTIVE = {
     "edit_shader",
     "edit_resource",
     "remove_autoload",
+    "remove_brick",
     "export_project",
     "start_export_job",
     "cancel_export_job",
@@ -1067,9 +1082,135 @@ CHECK_PROPERTIES = {
     ),
 }
 
+# The same names as in music_styles.gd: tests/test_bricks_contract.py compares them.
+MUSIC_SCALES = ("major", "minor", "dorian", "mixolydian", "lydian", "phrygian", "harmonic")
+MUSIC_INSTRUMENTS = (
+    *("xylophone", "marimba", "vibes", "musicbox", "celesta", "bell", "steel", "clarinet"),
+    *("flute", "piccolo", "whistle", "kazoo", "meow", "duck", "trumpet", "horn", "brass"),
+    *("tuba", "strings", "spiccato", "tremolo", "fiddle", "cello", "pizzicato", "harp"),
+    *("guitar", "twang", "twangbass", "upright", "funkbass", "drivebass", "subbass"),
+    *("epiano", "pad", "choir", "power", "pulse", "pulse_thin", "chipbass", "chiparp"),
+    *("sawlead", "softlead", "pluckarp"),
+)
+BRICK = {
+    "type": "string",
+    "enum": [
+        "music",
+        "feel",
+        "movement",
+        "party",
+        "clips",
+        "challenge",
+        "voices",
+        "playground",
+    ],
+}
+OVERWRITE = {
+    "type": "boolean",
+    "default": False,
+    "description": "Replace what is already there. Ask the user first when they changed it.",
+}
+BRICK_PROPERTIES = {
+    "list_bricks": ({}, []),
+    "add_brick": (
+        {
+            "brick": BRICK,
+            "settings": {
+                "type": "object",
+                "description": 'Settings listed by list_bricks, such as {"look": "cartoon"}. '
+                "Calling again changes them.",
+            },
+            "overwrite": OVERWRITE,
+        },
+        ["brick"],
+    ),
+    "remove_brick": ({"brick": BRICK}, ["brick"]),
+    "compose_music": (
+        {
+            "name": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9_-]*$",
+                "maxLength": 60,
+                "description": "Name of the folder in res://music, such as village_theme.",
+            },
+            "style": {
+                "type": "string",
+                "enum": [
+                    "surprise",
+                    "cartoon",
+                    "kazoo",
+                    "cats",
+                    "arcade",
+                    "party",
+                    "chill",
+                    "tropical",
+                    "western",
+                    "folk",
+                    "space",
+                    "mystery",
+                    "horror",
+                    "epic",
+                    "boss",
+                ],
+                "default": "cartoon",
+            },
+            "seed": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 1000000,
+                "default": 1,
+                "description": "Another number is another tune. The same one gives the same music.",
+            },
+            "bars": {"type": "integer", "enum": [4, 8, 16, 32], "default": 16},
+            "tempo": {
+                "type": "number",
+                "minimum": 40,
+                "maximum": 240,
+                "description": "Beats per minute. Default: chosen for the style.",
+            },
+            "key": {**STRING, "description": "Such as C, F# or Bb. Default: chosen for the style."},
+            "scale": {
+                "type": "string",
+                "enum": list(MUSIC_SCALES),
+                "description": "Default: that of the style.",
+            },
+            "lead": {
+                "type": "string",
+                "enum": list(MUSIC_INSTRUMENTS),
+                "description": "Instrument of the melody. Default: that of the style.",
+            },
+            "overwrite": OVERWRITE,
+        },
+        ["name"],
+    ),
+    "make_sounds": (
+        {
+            "sounds": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 60,
+                "items": STRING,
+                "description": "Names, or families: game, interface, funny. See list_bricks.",
+            },
+            "folder": {**PATH, "default": "res://sounds"},
+            "variations": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 8,
+                "default": 3,
+                "description": "How many takes of each sound. The game picks another each time.",
+            },
+            "seed": {"type": "integer", "minimum": 0, "maximum": 1000000, "default": 1},
+            "overwrite": OVERWRITE,
+        },
+        ["sounds"],
+    ),
+}
+
 TOOL_PROPERTIES = {
     **LAB_PROPERTIES,
     **CHECK_PROPERTIES,
+    **BRICK_PROPERTIES,
     "get_editor_errors": (MESSAGE_FILTER, []),
     "get_output_log": (MESSAGE_FILTER, []),
     "clear_output": ({}, []),
@@ -1527,7 +1668,27 @@ CATEGORY_PROPERTIES = {
         "name": STRING,
         "is_3d": {"type": "boolean"},
         "properties": PROPERTIES,
-        "preset": {"type": "string", "enum": ["fire", "smoke", "sparks"]},
+        "preset": {
+            "type": "string",
+            "enum": [
+                "fire",
+                "smoke",
+                "sparks",
+                "explosion",
+                "dust",
+                "rain",
+                "snow",
+                "magic",
+                "confetti",
+                "splash",
+            ],
+        },
+        "size": {
+            "type": "number",
+            "minimum": 0.01,
+            "maximum": 100,
+            "description": "How large the effect is: 1 fits a character.",
+        },
         "colors": {"type": "array", "items": STRING},
         "offsets": {"type": "array", "items": {"type": "number"}},
     },
@@ -1613,6 +1774,7 @@ CATEGORY_PROPERTIES = {
     },
     "lab": {},
     "checkup": {},
+    "bricks": {},
     "profiling": {},
     "export": {
         "preset": STRING,
@@ -1887,6 +2049,8 @@ REMOTE_BRIDGE_ANY_AFFINITY = {
     # An experiment plays for a while. The rest of the work must go on meanwhile.
     *(("lab", name) for name in LAB_PROPERTIES),
     *(("checkup", name) for name in CHECK_PROPERTIES),
+    # Making sound takes seconds, in threads of its own.
+    *(("bricks", name) for name in BRICK_PROPERTIES),
 }
 
 
@@ -2544,6 +2708,40 @@ def generate() -> None:
                 "them. A long check answers `running`, then `lab_result` of `godot-lab` waits for "
                 "it. Colours, shaders and frame rates are not checked. Windows and Linux only; "
                 "`repair_model` needs Blender. See `docs/checkup.md`."
+            )
+        if category == "bricks":
+            search_names += (
+                " game feel juice polish fun viral humor music soundtrack compose loop adaptive "
+                "sfx sound effects audio screen shake hit stop squash stretch platformer "
+                "character controller coyote time jump dash party mutators googly eyes ducks "
+                "twitch vote clip replay gif video share daily challenge seed achievements "
+                "trophies dialogue babble voices speech bubble"
+            )
+            runtime_guidance = (
+                "\n\nA brick is a piece of game that works at once, in 2D and in 3D, in any kind "
+                "of game. It is copied into `res://bricks/<name>/`, belongs to the project and "
+                "works without this addon. `list_bricks` gives the lines to write (`how`) and "
+                "the `settings`."
+                "\n\n- When a game feels flat, add `feel`, then call "
+                '`Feel.play("hit", enemy)` where things happen. Buttons, jumps and landings are '
+                "felt without code. `look` is punchy, cartoon, soft or retro."
+                "\n- For music, call `compose_music`, add `music`, then "
+                '`Music.play("res://music/<name>/<name>.tres")`. Set `danger_group` to a group of '
+                "enemies and the music follows them. One music for each place, with another "
+                "`seed` or `style`. You cannot hear it: `measures` says whether something is "
+                "wrong, and the user says whether it is good. They can listen in the Bricks tab "
+                "of Director Studio."
+                "\n- For a character, add `movement` and put `mover_2d.tscn` or `mover_3d.tscn` "
+                "in the scene. Jumps are a height and a time, not a gravity to guess: read them "
+                "from the level that has to be crossed."
+                "\n- For laughs, `party` changes the rules of any game and puts everything back. "
+                "`clips` keeps the last seconds with F8. `challenge` gives everybody the same "
+                "draw today and a result to paste. `voices` makes characters babble."
+                "\n\nCall `add_brick` again with `settings` to change them; the scene "
+                "`res://bricks/<name>/<name>.tscn` shows them in the inspector. A brick that was "
+                "changed by hand is kept as it is, and reported. Screen shake and flashes make "
+                "some players ill: offer them `Feel.strength` and `Feel.flashes` in the options. "
+                "See `docs/bricks.md`."
             )
         if category == "testing-qa":
             search_names += " gut gdunit4 headless unit test suite junit failure assertion"

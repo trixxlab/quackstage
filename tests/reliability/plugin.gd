@@ -28,7 +28,7 @@ func _enter_tree() -> void:
 	match OS.get_environment("DCC_RELIABILITY_SUITE"):
 		"editor": _run_editor.call_deferred()
 		"play": _run_play.call_deferred()
-		"studio", "lab", "check", "world", "screens", "tune":
+		"studio", "lab", "check", "world", "screens", "tune", "bricks":
 			_studio_checks = load("res://addons/reliability/%s_checks.gd" % OS.get_environment("DCC_RELIABILITY_SUITE")).new()
 			_studio_checks.run.call_deferred(self)
 
@@ -212,6 +212,16 @@ func _check_domain_writes() -> void:
 	for preset in ["fire", "smoke", "sparks"]:
 		var applied := await ask("apply_particle_preset", {"node_path": "Sparks", "preset": preset})
 		check("particle preset %s applies" % preset, applied.get("applied") == true, applied)
+	await ask("create_particles", {"is_3d": true, "name": "Smoke"})
+	check("3D particles have a shape to draw", node("Smoke").draw_pass_1 is QuadMesh and node("Smoke").draw_pass_1.material.vertex_color_use_as_albedo, node("Smoke").draw_pass_1)
+	await ask("apply_particle_preset", {"node_path": "Smoke", "preset": "fire"})
+	var rising: Vector3 = node("Smoke").process_material.direction * node("Smoke").process_material.initial_velocity_max
+	check("a 3D fire rises at the speed of a fire", rising.y > 0.5 and rising.y < 5.0, rising)
+	await ask("apply_particle_preset", {"node_path": "Sparks", "preset": "fire"})
+	rising = node("Sparks").process_material.direction * node("Sparks").process_material.initial_velocity_max
+	check("a 2D fire rises on the screen", rising.y < -50 and rising.y > -200, rising)
+	var unknown := await ask("apply_particle_preset", {"node_path": "Smoke", "preset": "lava"})
+	check("an unknown preset names the others", "confetti" in str(unknown.get("__error__", "")), unknown)
 	var ramp := await ask("set_particle_color_gradient", {"node_path": "Sparks", "colors": [[1, 0, 0, 1], "blue"], "offsets": [0, 1]})
 	check("a gradient accepts lists and names", node("Sparks").process_material.color_ramp.gradient.colors == PackedColorArray([Color.RED, Color.BLUE]), ramp)
 	ramp = await ask("set_particle_color_gradient", {"node_path": "Sparks", "colors": ["red", "nope"], "offsets": [0, 1]})
