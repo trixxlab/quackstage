@@ -5,7 +5,7 @@ carry the saved resources into another game. This manual is separate from the
 short agent skills. No video tutorial, downloaded texture pack, or model service
 is required for the default examples.
 
-![Native Godot mage casting an arcane spell](https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-godot/04d7dfcd2d0e49c544bdc1c600a5d696e7f815af/docs/images/godot-layered-release.jpg)
+![Native Godot mage casting an arcane spell](images/godot-layered-release.jpg)
 
 Actual Godot 4.7.2 Forward+ frame from the mage study. Mesh/PBR: Hyper3D Rodin
 Gen-2.5. Rig, casting animation and Godot effects: DCC-MCP contributors. This earlier
@@ -95,12 +95,12 @@ indices 0 and 1 for the floating layers. The shader adds its own UV motion.
 The local aura light is unshadowed; the arena key light casts shadows. These
 layers do not project an animated rune shadow onto the floor or character.
 
-![Layered sigil and hand release](https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-godot/04d7dfcd2d0e49c544bdc1c600a5d696e7f815af/docs/images/godot-layered-sigil.jpg)
+![Layered sigil and hand release](images/godot-layered-sigil.jpg)
 
 Actual frame 380 / 30 fps of the 15-second film. The close shots intentionally
 crop the distant target; the wide shot below shows contact.
 
-![Wide contact shot](https://raw.githubusercontent.com/dcc-mcp/dcc-mcp-godot/04d7dfcd2d0e49c544bdc1c600a5d696e7f815af/docs/images/godot-layered-contact.jpg)
+![Wide contact shot](images/godot-layered-contact.jpg)
 
 | Film interval | Camera position; look-at; FOV | What it demonstrates |
 | --- | --- | --- |

@@ -118,7 +118,7 @@ The versions below are those of the original project.
 * reject invalid viewport texture handles ([630bf07](https://github.com/dcc-mcp/dcc-mcp-godot/commit/630bf076c4f97085ae43b310bf6cda529302223e))
 * skip headless editor screenshots ([b6a37d1](https://github.com/dcc-mcp/dcc-mcp-godot/commit/b6a37d1abd12d9ae229eeed78515a21538528b31))
 * **test_run:** report runtime errors and after_all assertion failures ([c25a915](https://github.com/dcc-mcp/dcc-mcp-godot/commit/c25a915d2b21b7187666bda6a566d536167aa76e))
-* **test_run:** use [@tool](https://github.com/tool) suites and collect cleanup assertions ([6650d0d](https://github.com/dcc-mcp/dcc-mcp-godot/commit/6650d0dcc3e103531ea24fb397f79e0ba543b7b7))
+* **test_run:** use `@tool` suites and collect cleanup assertions ([6650d0d](https://github.com/dcc-mcp/dcc-mcp-godot/commit/6650d0dcc3e103531ea24fb397f79e0ba543b7b7))
 
 ## [0.12.1](https://github.com/dcc-mcp/dcc-mcp-godot/compare/v0.12.0...v0.12.1) (2026-12-04)
 

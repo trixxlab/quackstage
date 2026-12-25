@@ -65,6 +65,7 @@ paints colour, roughness, metal and relief again on it. It stops before the shap
 adds a simple collision shape. Look at the pictures before and after: they are the judge.
 
 Blender is found from the editor setting **FileSystem › Import › Blender**, or in its usual folder.
+
 Measured on three AI-made models with Blender 5.3 and an i5-12400F:
 
 | Triangles before | After | Largest change of shape |

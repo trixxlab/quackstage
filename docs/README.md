@@ -26,4 +26,5 @@ For developers and automation:
 | Size of the messages | [Bridge capacity](bridge-capacity.md) |
 | Notes on design and sources | [Exports](async-export-design.md), [visual effects](vfx-production-sources.md), [arena game](roguelike-qualification.md) |
 
-In French: [feuille de route](feuille-de-route.md) and [90 idées](idees.md).
+In French: [Director Studio](fr/director-studio.md), [le Labo](fr/labo.md), [les contrôles](fr/checkup.md),
+[les briques](fr/bricks.md), [feuille de route](feuille-de-route.md) and [90 idées](idees.md).

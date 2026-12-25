@@ -18,25 +18,25 @@ Il convient à tous les types de jeux, en 2D comme en 3D. Son panneau est en fra
 
 Chaque action de l'IA s'affiche dans l'éditeur. Supprimer, changer les réglages du projet ou lancer du code
 attend ton clic. **Arrêter l'IA** refuse toutes ses demandes suivantes, et les points de retour ramènent tes fichiers à
-un moment précédent. [En savoir plus](docs/director-studio.md)
+un moment précédent. [En savoir plus](docs/fr/director-studio.md)
 
-![Une demande de suppression attend une réponse](docs/images/studio/approvals.png)
+![Une demande de suppression attend une réponse](docs/images/fr/approvals.png)
 
 ### « Qui a cassé mon jeu ? »
 
 Le Labo joue à ton jeu sans l'afficher, bien plus vite qu'en vrai. Il remonte les anciennes versions, trouve les
 lignes fautives, puis vérifie que le jeu marche sans elles. Il sait aussi comparer deux versions, ou chercher les
-réglages d'un niveau « gagné 60 % du temps ». [En savoir plus](docs/labo.md)
+réglages d'un niveau « gagné 60 % du temps ». [En savoir plus](docs/fr/labo.md)
 
-![Le Labo montre la ligne qui a cassé le jeu](docs/images/studio/labo.png)
+![Le Labo montre la ligne qui a cassé le jeu](docs/images/fr/labo.png)
 
 ### Il trouve ce qui rate en silence
 
 Un fichier qui n'existe pas, un modèle troué, un endroit où le joueur reste coincé, un bouton impossible à
 cliquer : rien de tout cela n'affiche d'erreur. Les contrôles parcourent tout le niveau avec le vrai corps du joueur,
-essaient tes menus sur tous les écrans et disent si le jeu est prêt à publier. [En savoir plus](docs/checkup.md)
+essaient tes menus sur tous les écrans et disent si le jeu est prêt à publier. [En savoir plus](docs/fr/checkup.md)
 
-![Les contrôles listent une ouverture vers le vide, une clé hors d'atteinte et un piège](docs/images/studio/checks.png)
+![Les contrôles listent une ouverture vers le vide, une clé hors d'atteinte et un piège](docs/images/fr/checks.png)
 
 ### Du plaisir en un clic
 
@@ -44,7 +44,7 @@ Huit briques à poser dans n'importe quel jeu : des coups qu'on ressent, des per
 musique qui suit le danger, 55 sons, 22 surprises idiotes que des spectateurs Twitch peuvent choisir, des clips verticaux
 à partager, un défi du jour et des voix qui babillent. Musiques et sons sont composés sur ton ordinateur, orchestre de
 kazoos compris. Ce sont des scènes et des scripts ordinaires : ils restent si tu retires Quackstage.
-[En savoir plus](docs/bricks.md)
+[En savoir plus](docs/fr/bricks.md)
 
 ![Huit moments du bac à sable](docs/images/bricks/playground.jpg)
 
