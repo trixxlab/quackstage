@@ -112,8 +112,8 @@ The AI loads a group only when it needs it.
   however, sends what it reads to its own provider. The shared server library counts tool calls
   anonymously; set `DCC_MCP_DISABLE_TELEMETRY=1` to turn that off.
 - **Not a sandbox.** Code that you allow can do anything you can do. Keep using version control.
-- **Systems.** The panel and the bricks were made and tested on Windows with Godot 4.8. The automatic tests also run on
-  Linux. The Labo and the checks do not run on macOS. Each page lists its limits.
+- **Systems.** The panel and the bricks were made and tried on Windows with Godot 4.8. Their automatic tests also
+  pass on Linux. The Labo and the checks do not run on macOS. Each page lists its limits.
 - Repairing a 3D model needs [Blender](https://www.blender.org), and MP4 clips need ffmpeg. The rest needs nothing more.
 
 ## Learn more

@@ -93,8 +93,8 @@ l'installation à la main et les pannes.
   `DCC_MCP_DISABLE_TELEMETRY=1` pour l'éviter.
 - **Ce n'est pas une cage.** Le code que tu autorises peut faire tout ce que tu peux faire. Garde un outil de
   versions comme Git.
-- **Systèmes.** Le panneau et les briques ont été faits et essayés sous Windows avec Godot 4.8. Les tests automatiques
-  tournent aussi sous Linux. Le Labo et les contrôles ne marchent pas sur macOS. Chaque page donne ses limites.
+- **Systèmes.** Le panneau et les briques ont été faits et essayés sous Windows avec Godot 4.8. Leurs tests automatiques
+  passent aussi sous Linux. Le Labo et les contrôles ne marchent pas sur macOS. Chaque page donne ses limites.
 - Réparer un modèle 3D demande [Blender](https://www.blender.org), et les clips MP4 demandent ffmpeg. Rien d'autre à installer.
 
 ## Pour aller plus loin
