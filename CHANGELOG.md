@@ -4,6 +4,8 @@
 
 ### Better tools
 
+- The AI is told to open a picture of the running game before it says that a visible change works, and to say so when
+  it could not look. The Labo and the checks draw nothing: their good results now say so.
 - A game that is started again answers as soon as it is ready. A tool called during the start used to wait for up to
   a minute.
 

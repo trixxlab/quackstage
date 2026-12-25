@@ -44,3 +44,5 @@ On Godot 4.7.x, inspect editor/runtime errors after enabling the plugin and befo
 Do not silently patch upstream addon files. If the manager fails, report the upstream issue and
 keep the installation unchanged; a version-gated, reversible workaround requires a separate
 explicit change.
+
+Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. `godot-editor` has the whole rule.

@@ -27,3 +27,5 @@ A brick is a piece of game that works at once, in 2D and in 3D, in any kind of g
 - For laughs, `party` changes the rules of any game and puts everything back. `clips` keeps the last seconds with F8. `challenge` gives everybody the same draw today and a result to paste. `voices` makes characters babble.
 
 Call `add_brick` again with `settings` to change them; the scene `res://bricks/<name>/<name>.tscn` shows them in the inspector. A brick that was changed by hand is kept as it is, and reported. Screen shake and flashes make some players ill: offer them `Feel.strength` and `Feel.flashes` in the options. See `docs/bricks.md`.
+
+Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. `godot-editor` has the whole rule.

@@ -272,6 +272,7 @@ func _play_scenario(current: Dictionary) -> Dictionary:
 	var plays := _plays(scenario, version)
 	var results := await _games(current, plays)
 	var value := _summary(scenario, plays, results)
+	if value.get("verdict") == "passed": value.look = Checkup.LOOK
 	var first := results.find_custom(_failed)
 	if first >= 0 and scenario.shrink and not plays[first].events.is_empty():
 		_step(current, "shrink")

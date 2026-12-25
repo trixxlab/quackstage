@@ -69,6 +69,58 @@ physics queries or direct script calls from real-input and rendered playtests.
 }
 
 # Public capability vocabulary. Implementations are original and live in this package.
+# An agent that only reads its own code can call a black screen finished. The editor
+# skill holds the whole rule; every skill that changes what the player sees repeats it
+# in short, because an agent loads only the skills it needs.
+LOOK_RULE = """
+
+## Look before you say that it works
+
+Code that compiles, a call that succeeds and a green `lab_play` or check do not show what
+the player sees. When a change shows on screen, finish the piece of work with a look at the
+running game:
+
+1. `play_scene` (`godot-scene-management`), with `mode: main` for the whole game.
+2. Go to what changed, with the input tools if the player has to.
+3. `get_game_screenshot`, then open the PNG it wrote at `path` and compare it with what the
+   user asked. For a movement, use `capture_frames` (`godot-runtime`) and open the frames.
+4. Read `get_editor_errors`. Fix what is wrong, and look again.
+5. `stop_scene`, if you started the game.
+
+Once for each piece of work is enough, not after every call. A picture of the editor or a
+scene preview is not the running game, and a picture you did not open proves nothing. If you
+cannot run the game or see pictures, say that nobody has looked at it yet, and tell the user
+what to check on screen. In your report, keep what you saw in the running game apart from
+what you only read in the code.
+"""
+LOOK_REMINDER = (
+    "\n\nBefore you say that a change the player can see works, look at it in the running "
+    "game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, "
+    "say so. `godot-editor` has the whole rule."
+)
+LOOK_CATEGORIES = {
+    "scene-management",
+    "node",
+    "script",
+    "csharp",
+    "animation",
+    "animation-tree",
+    "scene-3d",
+    "particle",
+    "tilemap",
+    "theme-ui",
+    "csg",
+    "gridmap",
+    "camera-2d",
+    "animation-presets",
+    "visual-shader",
+    "vfx",
+    "shader",
+    "batch-refactor",
+    "lab",
+    "checkup",
+    "bricks",
+}
 CATEGORIES = {
     "project-management": [
         ("get_project_info", "Return project metadata, version, viewport, and autoloads."),
@@ -93,7 +145,10 @@ CATEGORIES = {
         ("open_scene", "Open a scene in the editor."),
         ("delete_scene", "Delete a project scene file."),
         ("add_scene_instance", "Instance a PackedScene below an edited-scene node."),
-        ("play_scene", "Run the main, current, or specified scene."),
+        (
+            "play_scene",
+            "Run the main, current, or specified scene. Then look at it: get_game_screenshot.",
+        ),
         ("stop_scene", "Stop the running project."),
         ("save_scene", "Save the edited scene, optionally to a new path."),
     ],
@@ -169,7 +224,7 @@ CATEGORIES = {
         ),
         (
             "get_game_screenshot",
-            "Capture game pixels on the runtime thread and encode the PNG in the adapter.",
+            "Save a PNG of the running game. Open it before you call a change done.",
         ),
         (
             "execute_editor_script",
@@ -443,7 +498,8 @@ CATEGORIES = {
     "lab": [
         (
             "lab_play",
-            "Play the game out of sight, much faster than real time, and check that it holds.",
+            "Play the game out of sight, much faster than real time, and check that it holds. "
+            "Nothing is drawn: it does not know how the game looks.",
         ),
         ("lab_find_cause", "Find which change broke the game, down to the lines."),
         ("lab_compare", "Play the same game on two versions and list what differs, in order."),
@@ -2727,7 +2783,7 @@ def generate() -> None:
                 "`randomize()`, reads the real clock or uses threads or the network."
                 "\n\n- After a change, call `lab_play`. It fails on script errors, crashes, "
                 "freezes and broken `expect` rules, and returns the fewest inputs that show the "
-                "problem."
+                "problem. A green result means that the game ran, not that it looks right."
                 "\n- When something broke, call `lab_find_cause` with the same arguments before "
                 "reading code. It plays the older checkpoints, isolates the guilty lines, and "
                 "checks that the present project works without them: `confirmed`. Fix the cause "
@@ -2985,6 +3041,10 @@ def generate() -> None:
                 "game node and requires an absolute runtime path such as `/root/Node`; "
                 "scene-relative paths are rejected."
             )
+        if category in LOOK_CATEGORIES:
+            runtime_guidance += LOOK_REMINDER
+        if category == "editor":
+            runtime_guidance += LOOK_RULE
         guidance = (runtime_guidance + COLLISION_GUIDANCE.get(category, "")).rstrip("\n")
         skill_md = f"""---
 name: {skill_name}

@@ -1,7 +1,7 @@
 ---
 name: godot-editor
 description: >-
-  Domain skill — Return errors and warnings from the editor and the running game, with file, line and call stack. Capture the selected editor viewport to a PNG. Capture one offscreen 2D Control or textured Sprite2D by node path, reframing to fit and restoring pan/zoom. Render a scene offscreen to a PNG, reporting rendering method and unique-color count. Both are diagnostics, not proof. Needs a windowed host: --headless is refused, not blanked, and a mismatched rendering_method is an error. See docs/scene-preview.md for platform support. Capture game pixels on the runtime thread and encode the PNG in the adapter. Run one @tool method with an observational budget and optional caller-driven chunks. Forget the captured editor and game messages. Return node signals and their connections. Reload the DCC-MCP editor plugin. Rescan project files and reload changed scripts. Return recent editor and game messages, prints included. Return the current editor scene-tree selection. Set the editor selection by node paths.
+  Domain skill — Return errors and warnings from the editor and the running game, with file, line and call stack. Capture the selected editor viewport to a PNG. Capture one offscreen 2D Control or textured Sprite2D by node path, reframing to fit and restoring pan/zoom. Render a scene offscreen to a PNG, reporting rendering method and unique-color count. Both are diagnostics, not proof. Needs a windowed host: --headless is refused, not blanked, and a mismatched rendering_method is an error. See docs/scene-preview.md for platform support. Save a PNG of the running game. Open it before you call a change done. Run one @tool method with an observational budget and optional caller-driven chunks. Forget the captured editor and game messages. Return node signals and their connections. Reload the DCC-MCP editor plugin. Rescan project files and reload changed scripts. Return recent editor and game messages, prints included. Return the current editor scene-tree selection. Set the editor selection by node paths.
 license: MIT
 compatibility: "Godot 4.4+; dcc-mcp-core 0.19+"
 allowed-tools: "python"
@@ -24,3 +24,22 @@ Screenshots copy pixels on the Godot thread and finalize PNG encoding in the ada
 `get_editor_errors` returns errors and warnings from the editor (`source: editor`), the running game (`game`) and refused tool calls (`adapter`). Each has a `level`, a `message` and a `count`; script errors add `file`, `line` and `stack`. Check it after running a scene, and pass `next_since` back as `since` to see only what is new. Godot's own log needs Godot 4.5+; `capture` says whether it is active. `get_output_log` adds prints.
 
 The user follows your work in Director Studio, a panel of the editor, and may have to approve risky actions there. `waiting_for_user` means nothing was done yet: tell them Godot is waiting, then send the same call again. After `refused_by_user` or `stopped_by_user`, do not retry or reach the same result another way: ask them. See `docs/director-studio.md`.
+
+## Look before you say that it works
+
+Code that compiles, a call that succeeds and a green `lab_play` or check do not show what
+the player sees. When a change shows on screen, finish the piece of work with a look at the
+running game:
+
+1. `play_scene` (`godot-scene-management`), with `mode: main` for the whole game.
+2. Go to what changed, with the input tools if the player has to.
+3. `get_game_screenshot`, then open the PNG it wrote at `path` and compare it with what the
+   user asked. For a movement, use `capture_frames` (`godot-runtime`) and open the frames.
+4. Read `get_editor_errors`. Fix what is wrong, and look again.
+5. `stop_scene`, if you started the game.
+
+Once for each piece of work is enough, not after every call. A picture of the editor or a
+scene preview is not the running game, and a picture you did not open proves nothing. If you
+cannot run the game or see pictures, say that nobody has looked at it yet, and tell the user
+what to check on screen. In your report, keep what you saw in the running game apart from
+what you only read in the code.

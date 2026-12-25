@@ -114,7 +114,9 @@ a real 765 MB game, four games of 20 s in 10 s, and the guilty line among three 
 
 ## Limits
 
-- Nothing is drawn: images, shaders and frame rates are not checked.
+- Nothing is drawn: images, shaders and frame rates are not checked. A green result means that the game ran, not
+  that it looks right. The AI is told to open a picture of the running game before it says that a visible change
+  works. This is an instruction, not a guarantee: ask it for the picture.
 - `randomize()`, the real clock, threads and the network make a game differ from one time to the next.
 - Hidden games run the project's code. What the game does outside `user://` — a server, a file with a full
   path — it really does.

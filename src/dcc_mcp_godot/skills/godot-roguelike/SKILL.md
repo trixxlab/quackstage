@@ -26,3 +26,5 @@ Start with `create_2d_roguelike`, then call `validate_2d_roguelike`. The generat
 primitive drawing and requires no external assets. Its gameplay contract includes Godot input
 movement, automatic firing with a `ui_select` toggle, observable combat and game-over state, and
 `ui_accept` restart. `ci_smoke.gd` exercises those paths through native input events.
+
+Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. `godot-editor` has the whole rule.

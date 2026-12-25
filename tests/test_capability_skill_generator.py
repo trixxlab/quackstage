@@ -77,6 +77,29 @@ def test_every_generated_tool_description_loads_without_losing_text() -> None:
     assert checked > 100
 
 
+def test_an_agent_is_told_to_look_at_the_running_game() -> None:
+    # The hidden games of the Labo and the checks draw nothing, so an agent that stops
+    # there can call a black screen finished. Hand-written skills repeat the reminder too.
+    skills = ROOT / "src" / "dcc_mcp_godot" / "skills"
+    by_hand = {"scene", "project", "roguelike", "phantom-camera"}
+    assert set(GENERATOR.CATEGORIES) >= GENERATOR.LOOK_CATEGORIES
+    for category in GENERATOR.LOOK_CATEGORIES | by_hand:
+        text = (skills / f"godot-{category}" / "SKILL.md").read_text(encoding="utf-8")
+        assert text.count(GENERATOR.LOOK_REMINDER.strip()) == 1, category
+    editor = (skills / "godot-editor" / "SKILL.md").read_text(encoding="utf-8")
+    assert editor.count(GENERATOR.LOOK_RULE.strip()) == 1
+    # A renamed tool would leave the rule pointing at nothing.
+    names = {name for tools in GENERATOR.CATEGORIES.values() for name, _ in tools}
+    assert names >= {
+        "play_scene",
+        "get_game_screenshot",
+        "capture_frames",
+        "get_editor_errors",
+        "stop_scene",
+        "lab_play",
+    }
+
+
 def test_every_generated_skill_description_fits_the_catalog_limit() -> None:
     # validate_skill rejects skill descriptions longer than 1024 characters.
     # The editor description is assembled from every tool's summary, so adding

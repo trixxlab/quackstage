@@ -132,7 +132,8 @@ written in the report.
 
 - Windows and Linux only, like the Labo. Repairs need Blender.
 - Nothing is drawn: colours of the 3D scene, shaders, lights and frame rates are not checked. The contrast
-  of a text is computed from its colours, not from a picture.
+  of a text is computed from its colours, not from a picture. For the rest, the AI is told to
+  [look at the running game](labo.md#limits).
 - Models are read as Godot has imported them. A new file must be imported first.
 - Paths built by the code while it runs cannot be checked.
 - A very large level may not be explored entirely: `unfinished` says so.

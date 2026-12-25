@@ -133,7 +133,8 @@ clé n'est jamais écrite dans le rapport.
 
 - Windows et Linux seulement, comme le Labo. Les réparations demandent Blender.
 - Rien n'est dessiné : les couleurs de la scène 3D, les shaders, les lumières et la fluidité ne sont pas contrôlés. Le
-  contraste d'un texte est calculé d'après ses couleurs, pas d'après une image.
+  contraste d'un texte est calculé d'après ses couleurs, pas d'après une image. Pour le reste, l'IA a pour consigne de
+  [regarder le jeu lancé](labo.md#limites).
 - Les modèles sont lus tels que Godot les a importés. Un nouveau fichier doit d'abord être importé.
 - Les chemins que le code fabrique pendant le jeu ne peuvent pas être contrôlés.
 - Un très grand niveau peut ne pas être exploré en entier : `unfinished` le signale.

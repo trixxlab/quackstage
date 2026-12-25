@@ -114,7 +114,9 @@ et 13 parties.
 
 ## Limites
 
-- Rien n'est dessiné : les images, les shaders et la fluidité ne sont pas contrôlés.
+- Rien n'est dessiné : les images, les shaders et la fluidité ne sont pas contrôlés. Un résultat vert veut dire que le
+  jeu a tourné, pas qu'il est beau à voir. L'IA a pour consigne d'ouvrir une image du jeu lancé avant de dire qu'un
+  changement visible marche. C'est une consigne, pas une garantie : demande-lui l'image.
 - `randomize()`, la vraie horloge, les fils d'exécution et le réseau rendent une partie différente d'une fois à l'autre.
 - Les parties cachées lancent le code du projet. Ce que le jeu fait hors de `user://` (un serveur, un fichier au chemin
   complet), il le fait vraiment.

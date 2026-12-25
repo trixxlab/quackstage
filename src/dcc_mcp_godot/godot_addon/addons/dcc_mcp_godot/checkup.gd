@@ -30,6 +30,9 @@ const MAX_SHOWN_EACH := 10
 const MAX_MODELS_SHOWN := 40
 const RELEASE_SECONDS := 10
 const RELEASE_GAMES := 2
+# Said with every good result. An AI that loads the tools without reading their guide
+# would call a black screen finished: here it cannot miss it.
+const LOOK := "Nothing was drawn, so this does not say how the game looks. Before you say that a visible change works: play_scene, get_game_screenshot, then open the picture."
 
 var _lab
 
@@ -260,6 +263,7 @@ func describe(current: Dictionary, findings: Array) -> Dictionary:
 		if each[finding.id] <= MAX_SHOWN_EACH and shown.size() < MAX_SHOWN: shown.append(_write(finding))
 	var value := {"verdict": "clean" if findings.is_empty() else "findings", "errors": counts.error, "warnings": counts.warning, "notes": counts.info, "findings": shown}
 	if findings.any(func(finding): return finding.has("new")): value.new = fresh
+	if findings.is_empty(): value.look = LOOK
 	var hidden := {}
 	for id in each:
 		var visible := shown.filter(func(item): return item.check == id).size()

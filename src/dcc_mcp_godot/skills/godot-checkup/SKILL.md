@@ -28,3 +28,5 @@ The checks run in hidden copies of Godot, next to the user's work. Only `repair_
 - Before a release, call `check_project` with `areas: ["release"]`. `no_go` means that an error remains. `go` means that these checks found nothing: a person still has to play the game.
 
 `info` findings are remarks: mention them, do not change the project for them. A long check answers `running`, then `lab_result` of `godot-lab` waits for it. Colours, shaders and frame rates are not checked. Windows and Linux only; `repair_model` needs Blender. See `docs/checkup.md`.
+
+Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. `godot-editor` has the whole rule.

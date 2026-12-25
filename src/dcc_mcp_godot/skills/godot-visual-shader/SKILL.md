@@ -20,3 +20,5 @@ metadata:
 Use these editor-integrated tools after opening the target Godot project. Resource and filesystem paths must remain under `res://`; `node_path` values are scene-tree paths relative to the edited scene.
 
 `visual_shader_create` writes a new `.tres`/`.res` and refuses to overwrite an existing path; pick a fresh path or manage replacement outside this tool. Spatial and canvas-item shaders author the fragment graph by default; set `graph_stage` to `vertex` or `light` to edit those graphs. Particle shaders have no fragment graph: select the stage with `graph_stage` (`start` by default, also `process`, `collide`, `start_custom`, `process_custom`). Pass the same `graph_stage` to `visual_shader_get_graph` to read the graph you wrote. Read back with `visual_shader_get_graph` to verify persistence.
+
+Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. `godot-editor` has the whole rule.

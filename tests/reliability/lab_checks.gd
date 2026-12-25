@@ -147,6 +147,7 @@ func _check_play() -> void:
 	var started := Time.get_ticks_msec()
 	var held := await _ask("lab_play", {"seconds": 30, "games": 4})
 	t.check("four games of 30 s hold", held.get("verdict") == "passed" and held.passed == 4 and held.seconds_played >= 119, held)
+	t.check("a good result says that nobody has seen the game", "get_game_screenshot" in held.get("look", ""), held)
 	t.check("they take seconds, not minutes", Time.get_ticks_msec() - started < 15000, Time.get_ticks_msec() - started)
 	var rules := await _ask("lab_play", {"seconds": 3, "games": 1, "events": _walk(), "expect": [
 		{"node": "Hero", "property": "coins", "op": "==", "value": 1, "when": "end"},

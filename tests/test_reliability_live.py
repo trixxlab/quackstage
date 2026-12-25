@@ -176,7 +176,7 @@ def test_game_tools_match_the_running_game(tmp_path: Path) -> None:
         ("editor", 54),
         ("play", 17),
         ("studio", 52),
-        ("lab", 47),
+        ("lab", 48),
         ("check", 35),
         ("world", 14),
         ("screens", 13),
