@@ -132,6 +132,8 @@ jobs:
           printf 'config_version=5\n\n[application]\nconfig/name="gdscript-check"\n' > "$tmp/project.godot"
           cp -r src "$tmp/source"
           cp -r src/dcc_mcp_godot/godot_addon/addons "$tmp/addons"
+          # A brick is copied to res://bricks, and its scripts name that place.
+          cp -r src/dcc_mcp_godot/godot_addon/addons/dcc_mcp_godot/bricks "$tmp/bricks"
           status=0
           while IFS= read -r script; do
             if ! "${{ steps.godot.outputs.path }}" --headless --path "$tmp" --check-only --script "source/${script#src/}"; then

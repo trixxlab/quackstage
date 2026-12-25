@@ -30,7 +30,7 @@ def set_version(root: Path, version: str) -> list[str]:
     changed = []
     for name in (*PLACES, *DOCUMENTS):
         path = root / name
-        before = path.read_text(encoding="utf-8")
+        before = path.read_bytes().decode("utf-8")
         if name in PLACES:
             after, count = re.subn(PLACES[name], rf"\g<1>{version}\g<2>", before)
         else:
@@ -38,7 +38,7 @@ def set_version(root: Path, version: str) -> list[str]:
         if count == 0:
             raise ValueError(f"No version found in {name}")
         if after != before:
-            path.write_text(after, encoding="utf-8", newline="\n")
+            path.write_bytes(after.encode("utf-8"))
             changed.append(name)
     return changed
 
@@ -77,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     if not text:
         problems.append(f"CHANGELOG.md: no section for {options.version}")
     if options.notes and text:
-        options.notes.write_text(text, encoding="utf-8", newline="\n")
+        options.notes.write_bytes(text.encode("utf-8"))
     print("\n".join(problems), file=sys.stderr)
     return 1 if problems else 0
 

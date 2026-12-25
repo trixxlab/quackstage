@@ -121,7 +121,7 @@ def _project(tmp_path: Path) -> Path:
         ),
     }
     for name, text in files.items():
-        (project / name).write_text(text, encoding="utf-8", newline="\n")
+        (project / name).write_bytes(text.encode("utf-8"))
     (project / "dot.png").write_bytes(PNG)
     return project
 
