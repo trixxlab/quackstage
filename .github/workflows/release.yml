@@ -1,9 +1,11 @@
 name: Release
 
 # Pushing a tag such as v1.0.0 builds the packages and publishes them on this repository.
+# By hand: gh workflow run release.yml --ref v1.0.0
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write

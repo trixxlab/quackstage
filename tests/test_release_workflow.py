@@ -16,8 +16,12 @@ WORKFLOWS = ROOT / ".github" / "workflows"
 def test_a_release_only_comes_from_a_tag():
     text = (WORKFLOWS / "release.yml").read_text(encoding="utf-8")
     # YAML reads the key `on` as true.
-    assert yaml.safe_load(text)[True] == {"push": {"tags": ["v*"]}}
-    assert "tools/set_version.py --check" in text
+    triggers = yaml.safe_load(text)[True]
+    assert triggers == {"push": {"tags": ["v*"]}, "workflow_dispatch": None}
+    # Started by hand on a branch, it stops here: a branch name is not a version.
+    assert 'tools/set_version.py --check "${GITHUB_REF_NAME#v}"' in text
+    with pytest.raises(SystemExit):
+        set_version.main(["--check", "main"])
 
 
 def test_no_workflow_needs_the_accounts_of_the_original_project():
