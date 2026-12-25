@@ -1,5 +1,12 @@
 # Changelog
 
+## Next version
+
+### Better tools
+
+- A game that is started again answers as soon as it is ready. A tool called during the start used to wait for up to
+  a minute.
+
 ## 1.0.0 (2026-12-25)
 
 First version of Quackstage, a fork of dcc-mcp-godot 0.16.1. A project that uses the original switches with

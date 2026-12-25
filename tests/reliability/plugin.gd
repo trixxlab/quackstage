@@ -275,6 +275,10 @@ func _check_cross_scene() -> void:
 
 func _start_game() -> bool:
 	EditorInterface.play_main_scene()
+	return await _connected()
+
+
+func _connected() -> bool:
 	var deadline := Time.get_ticks_msec() + 15000
 	while Time.get_ticks_msec() < deadline:
 		var status := await ask("get_runtime_status", {}, 1000)
@@ -314,7 +318,13 @@ func _run_play() -> void:
 	await ask("stop_scene")
 	await pause(0.8)
 
-	check("the game starts again", await _start_game())
+	# Asked at once, while the new game is still starting: it used to be lost, and the
+	# caller waited for a whole minute.
+	EditorInterface.play_main_scene()
+	started = Time.get_ticks_msec()
+	refused = await ask("get_game_node_properties", {"node_path": "."}, 3000)
+	check("a game that starts again answers at once", "still starting" in str(refused.get("__error__", "")) and Time.get_ticks_msec() - started < 1000, refused)
+	check("the game starts again", await _connected())
 	status = await ask("get_runtime_status")
 	check("the stop state is forgotten", not status.has("debugger_paused"), status)
 	await _check_stop_in_game()

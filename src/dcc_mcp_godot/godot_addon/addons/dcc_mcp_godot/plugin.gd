@@ -61,9 +61,9 @@ class RuntimeDebugger extends EditorDebuggerPlugin:
 	func _has_capture(capture: String) -> bool:
 		return capture == "dcc_mcp_godot"
 
-	func _capture(message: String, data: Array, _session_id: int) -> bool:
+	func _capture(message: String, data: Array, session_id: int) -> bool:
 		if message == "dcc_mcp_godot:ready":
-			owner._runtime_ready = true
+			owner._ready_sessions[session_id] = true
 			return true
 		if message == "dcc_mcp_godot:response" and not data.is_empty():
 			owner._handle_runtime_response(data[0])
@@ -92,10 +92,9 @@ class RuntimeDebugger extends EditorDebuggerPlugin:
 		get_session(session_id).send_message("dcc_mcp_godot:flush_log", [])
 
 	func send_request(request_id, action: String, params: Dictionary) -> bool:
-		if not owner._runtime_ready:
-			return false
 		var session_id := active_session_id()
-		if session_id < 0:
+		# A game that has just started loses what it is sent before it is ready.
+		if session_id < 0 or not owner._ready_sessions.has(session_id):
 			return false
 		owner._runtime_requests[request_id] = {"action": action, "session_id": session_id}
 		get_session(session_id).send_message("dcc_mcp_godot:request", [{"id": request_id, "action": action, "params": params}])
@@ -106,7 +105,7 @@ var _commands
 var _hello_sent := false
 var _next_reconnect_ms := 0
 var _debugger
-var _runtime_ready := false
+var _ready_sessions: Dictionary = {}
 var _runtime_requests: Dictionary = {}
 var _halted_sessions: Dictionary = {}
 var _pending_guarded_commits: Dictionary = {}
@@ -735,9 +734,10 @@ func _dispatch(message: Dictionary, last_message: int) -> bool:
 			_send_json({"type": "response", "id": request_id, "error": {"code": -32002, "message": reason}})
 		elif not _debugger.send_request(request_id, result["__runtime_action__"], result.get("params", {})):
 			if result["__runtime_action__"] == "get_runtime_status":
-				_send_json({"type": "response", "id": request_id, "result": {"connected": false, "playing": EditorInterface.is_playing_scene(), "runtime_ready": _runtime_ready}})
+				_send_json({"type": "response", "id": request_id, "result": {"connected": false, "playing": EditorInterface.is_playing_scene(), "runtime_ready": not _ready_sessions.is_empty()}})
 			else:
-				_send_json({"type": "response", "id": request_id, "error": {"code": -32001, "message": "No running Godot game debugger session"}})
+				var missing := "The game is still starting. Try again in a moment." if EditorInterface.is_playing_scene() else "No running Godot game debugger session"
+				_send_json({"type": "response", "id": request_id, "error": {"code": -32001, "message": missing}})
 	else:
 		_send_json({"type": "response", "id": request_id, "result": result})
 	return true
@@ -791,6 +791,7 @@ func _on_game_continued(session_id: int) -> void:
 
 
 func _on_game_closed(session_id: int) -> void:
+	_ready_sessions.erase(session_id)
 	_halted_sessions.erase(session_id)
 	_fail_runtime_requests(session_id, "The game closed before it answered. get_editor_errors may say why.")
 	for request_id in _runtime_requests.keys():
