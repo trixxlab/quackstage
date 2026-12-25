@@ -1464,7 +1464,10 @@ def run_smoke(godot: Path, *, capacity_only: bool = False, windowed: bool = Fals
                         f"Runtime property cursor was not bounded: {property_page!r}"
                     )
                 ui_page = _tool_context(_call_tool(mcp_url, find_ui_tool, {"max_nodes": 1}))
-                if ui_page.get("nodes_scanned") != 1 or not ui_page.get("next_cursor"):
+                # An empty page teaches nothing: the search stops at the first control.
+                if [item.get("path") for item in ui_page.get("elements", [])] != [
+                    "/root/Root/CapabilityLabel"
+                ] or not ui_page.get("next_cursor"):
                     raise RuntimeError(f"Runtime UI cursor was not bounded: {ui_page!r}")
                 ui_page = _tool_context(
                     _call_tool(
@@ -1473,9 +1476,7 @@ def run_smoke(godot: Path, *, capacity_only: bool = False, windowed: bool = Fals
                         {"max_nodes": 1, "cursor": ui_page["next_cursor"]},
                     )
                 )
-                if [item.get("path") for item in ui_page.get("elements", [])] != [
-                    "/root/Root/CapabilityLabel"
-                ]:
+                if ui_page.get("elements") != [] or ui_page.get("next_cursor") is not None:
                     raise RuntimeError(f"Runtime UI cursor did not advance: {ui_page!r}")
                 screenshot = _tool_context(_call_tool(mcp_url, game_screenshot_tool))
                 screenshot_path = project / ".dcc-mcp" / "game.png"

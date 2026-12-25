@@ -30,9 +30,8 @@ def run(godot: str, out: Path) -> int:
         project = Path(temporary)
         addon = project / "addons/dcc_mcp_godot"
         addon.mkdir(parents=True)
-        # Keep in sync with the scripts that capabilities.gd preloads.
-        for name in ("capabilities.gd", "ui_texture.gd", "property_codec.gd", "log_support.gd"):
-            shutil.copyfile(ADDON / name, addon / name)
+        for script in ADDON.glob("*.gd"):
+            shutil.copyfile(script, addon / script.name)
         (project / "project.godot").write_text(
             'config_version=5\n\n[application]\nconfig/name="Animation keyframe regression"\n'
             '\n[rendering]\nrenderer/rendering_method="gl_compatibility"\n',

@@ -62,48 +62,8 @@ def run(godot: str, out: Path, limit: int | None = None, windowed: bool = False)
         project = Path(temporary)
         addon = project / "addons/dcc_mcp_godot"
         addon.mkdir(parents=True)
-        # plugin.gd preloads client_config.gd, so omitting it makes the whole
-        # addon fail to resolve ("Could not resolve class ... plugin.gd") and
-        # skips the windowed preview lane. Keep this list in sync with the
-        # scripts the addon preloads.
-        for name in [
-            "brick_list.gd",
-            "brick_panel.gd",
-            "bricks.gd",
-            "capabilities.gd",
-            "music_composer.gd",
-            "music_maker.gd",
-            "music_styles.gd",
-            "particle_presets.gd",
-            "sound_library.gd",
-            "sound_synth.gd",
-            "ui_texture.gd",
-            "plugin.gd",
-            "commands.gd",
-            "client_config.gd",
-            "property_codec.gd",
-            "log_support.gd",
-            "input_recorder.gd",
-            "check_panel.gd",
-            "check_repair.gd",
-            "check_report.gd",
-            "check_screens.gd",
-            "check_text.gd",
-            "check_worlds.gd",
-            "checkup.gd",
-            "lab.gd",
-            "lab_diff.gd",
-            "lab_panel.gd",
-            "lab_runner.gd",
-            "lab_scenario.gd",
-            "lab_tune.gd",
-            "studio.gd",
-            "studio_checkpoints.gd",
-            "studio_panel.gd",
-            "studio_safety.gd",
-            "studio_text.gd",
-        ]:
-            shutil.copyfile(ADDON / name, addon / name)
+        for script in ADDON.glob("*.gd"):
+            shutil.copyfile(script, addon / script.name)
         fixture = project / "addons/probe"
         fixture.mkdir()
         shutil.copyfile(

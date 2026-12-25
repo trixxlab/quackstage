@@ -34,6 +34,8 @@ First version of Quackstage, a fork of dcc-mcp-godot 0.16.1. A project that uses
 - Installed from this repository. The name `dcc-mcp-godot` on PyPI belongs to the original project.
 - New name, logo and documentation. The former README is in `docs/reference.md`.
 
+## Before the fork
+
 The versions below are those of the original project.
 
 ## [0.16.1](https://github.com/dcc-mcp/dcc-mcp-godot/compare/v0.16.0...v0.16.1) (2026-12-20)

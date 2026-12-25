@@ -196,7 +196,8 @@ values returned as `next_cursor`. Their `max_nodes` or `max_properties` limits a
 and the default page is 64 items. Each read reports its measured `elapsed_ms`, requested/clamped
 `budget_ms` (1–50, default 40), and `budget_exceeded`. When the budget is exhausted the response
 is an incomplete page; continue with the returned cursor and never infer a complete snapshot. Do
-not construct or retain a second host-side job. Legacy calls without a cursor still return the
+not construct or retain a second host-side job. `find_ui_elements` may read more nodes than `max_nodes`: it goes on
+until it finds a control or spends its budget. Legacy calls without a cursor still return the
 original top-level fields, plus the first bounded page and continuation metadata.
 
 `get_game_screenshot` reads the viewport and copies its RGB8/RGBA8 bytes on the Godot runtime
