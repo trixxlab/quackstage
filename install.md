@@ -33,7 +33,7 @@ for any other installation. Common paths include:
 Install the released wheel into the Python environment that will run the adapter:
 
 ```bash
-python -m pip install https://github.com/trixxlab/quackstage/releases/download/v1.0.0/dcc_mcp_godot-1.0.0-py3-none-any.whl
+python -m pip install https://github.com/trixxlab/quackstage/releases/download/v1.0.1/dcc_mcp_godot-1.0.1-py3-none-any.whl
 ```
 
 The `dccmcp` command of the original project is optional. It lets an assistant
@@ -128,7 +128,7 @@ version: take the latest from [the releases](https://github.com/trixxlab/quackst
 A project that uses the original dcc-mcp-godot switches to Quackstage in the same way.
 
 ```bash
-python -m pip install --upgrade https://github.com/trixxlab/quackstage/releases/download/v1.0.0/dcc_mcp_godot-1.0.0-py3-none-any.whl
+python -m pip install --upgrade https://github.com/trixxlab/quackstage/releases/download/v1.0.1/dcc_mcp_godot-1.0.1-py3-none-any.whl
 dcc-mcp-godot upgrade /path/to/project --dcc-path /path/to/godot --python /path/to/python --dry-run --json
 dcc-mcp-godot upgrade /path/to/project --dcc-path /path/to/godot --python /path/to/python --yes --json
 ```

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "dcc-mcp-godot"
-version = "1.0.0"
+version = "1.0.1"
 description = "Quackstage: build a Godot game with an AI assistant, and check its work (fork of dcc-mcp-godot)"
 readme = "README.md"
 requires-python = ">=3.9"

@@ -1,6 +1,9 @@
 # Changelog
 
-## Next version
+## 1.0.1 (2026-12-25)
+
+An AI could call a black screen finished, because the tests out of sight draw nothing. To update an installed
+project, follow [the guide](https://github.com/trixxlab/quackstage/blob/main/install.md#upgrade).
 
 ### Better tools
 
