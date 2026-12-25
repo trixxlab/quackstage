@@ -57,7 +57,12 @@ func run(test) -> void:
 
 
 func _ask(params: Dictionary) -> Dictionary:
-	return await t.ask("lab_tune", {"scene": "res://duel.tscn", "seconds": 11, "events": [], "wait_s": 45}.merged(params, true), 90000)
+	var result: Dictionary = await t.ask("lab_tune", {"scene": "res://duel.tscn", "seconds": 11, "events": [], "wait_s": 45}.merged(params, true), 90000)
+	# A slow computer needs more than one wait: ask again, as the note says.
+	for again in 3:
+		if result.get("status") != "running": break
+		result = await t.ask("lab_result", {"job": result.job, "wait_s": 45}, 90000)
+	return result
 
 
 func _check_one_setting() -> void:
