@@ -286,17 +286,17 @@ def test_editor_panel_loopback_behaviour_on_real_godot():
         )
 
 
-def test_preview_fixture_copies_every_preloaded_addon_script():
-    """The resource-preview fixture must copy client_config.gd, which plugin.gd
-    preloads. Omitting it made the whole addon fail to resolve and skipped the
-    windowed preview lane in CI."""
-    addon_dir = PANEL_PATH.parent
-    plugin = (addon_dir / "plugin.gd").read_text(encoding="utf-8")
-    preloaded = re.findall(r'preload\("res://addons/dcc_mcp_godot/([^"]+\.gd)"\)', plugin)
-    assert preloaded, "plugin.gd must declare its preloads"
-    probe = (ROOT / "tests" / "probe_resource_previews.py").read_text(encoding="utf-8")
-    for name in preloaded:
-        assert f'"{name}"' in probe, f"preview fixture must copy preloaded script {name}"
+def test_native_probes_copy_every_script_of_the_addon():
+    """A probe without a script that the addon preloads fails to load the whole addon."""
+    for name in ("probe_resource_previews.py", "probe_animation_keyframes.py"):
+        probe = (ROOT / "tests" / name).read_text(encoding="utf-8")
+        assert 'for script in ADDON.glob("*.gd"):' in probe, name
+    # The probes copy the root folder of the addon: no script may preload from a subfolder.
+    for script in PANEL_PATH.parent.glob("*.gd"):
+        paths = re.findall(
+            r'preload\("res://addons/dcc_mcp_godot/([^"]+)"\)', script.read_text(encoding="utf-8")
+        )
+        assert [path for path in paths if "/" in path or not path.endswith(".gd")] == [], script
 
 
 def test_supported_clients_returns_copies():
