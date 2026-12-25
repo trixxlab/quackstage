@@ -668,23 +668,44 @@ func _execute_bridge_request(message: Dictionary) -> void:
 
 
 func _run_bridge_request(message: Dictionary) -> void:
+	# A script error ends a GDScript function on the spot, and an empty value goes
+	# on in its place. Without these answers, the caller would take that for a
+	# success, or wait for a whole minute and learn nothing.
+	var before: int = _commands.capabilities().last_message_id() if _commands != null else 0
+	var done = _dispatch(message, before)
+	if done != true: _answer_broken(message.get("id"), _commands.capabilities().first_editor_error(before) if _commands != null else {})
+
+
+func _answer_broken(request_id, error: Dictionary) -> void:
+	var reason := "the addon stopped on an error of its own"
+	if not error.is_empty(): reason += ": %s (%s:%d)" % [error.message, error.file, error.line]
+	_send_json({"type": "response", "id": request_id, "error": {"code": -32603, "message": "This action is not finished, because %s. It may be half done: read the state before you retry." % reason}})
+
+
+# True once the answer is sent, or will come later.
+func _dispatch(message: Dictionary, last_message: int) -> bool:
 	var request_id = message.get("id")
 	var name := str(message.get("method", "")).trim_prefix("capability.")
 	if Studio.Lab.handles(name):
 		# These answer by themselves, once the hidden games have been played.
 		_studio.lab.request(request_id, name, message.get("params", {}) as Dictionary)
-		return
+		return true
 	if Studio.Bricks.handles(name):
 		# Sounds are made in threads: the answer comes when the files are written.
 		_studio.bricks.request(request_id, name, message.get("params", {}) as Dictionary)
-		return
+		return true
 	var result: Dictionary = _commands.execute(
 		str(message.get("method", "")),
 		message.get("params", {}) as Dictionary,
 	)
+	if not result.has("__error__"):
+		var error: Dictionary = _commands.capabilities().first_editor_error(last_message)
+		if not error.is_empty() and (result.is_empty() or str(error.get("file")).begins_with("res://addons/dcc_mcp_godot/")):
+			_answer_broken(request_id, error)
+			return true
 	if result.has("__deferred_resource_preview__"):
 		_pending_resource_preview_request = {"id": request_id}
-		return
+		return true
 	if result.has("__deferred_target_capture__"):
 		# Reframing needs real editor frames before the readback; park the
 		# response and restore the viewport when it finishes (or times out).
@@ -692,7 +713,7 @@ func _run_bridge_request(message: Dictionary) -> void:
 			"id": request_id,
 			"deadline_ms": Time.get_ticks_msec() + PREVIEW_REQUEST_TIMEOUT_MS,
 		}
-		return
+		return true
 	if result.has("__deferred_preview__"):
 		# A scene render needs real editor frames, so the response is parked and
 		# sent from _process once the render has drawn them.
@@ -700,7 +721,7 @@ func _run_bridge_request(message: Dictionary) -> void:
 			"id": request_id,
 			"deadline_ms": Time.get_ticks_msec() + PREVIEW_REQUEST_TIMEOUT_MS,
 		}
-		return
+		return true
 	if result.has("__error__"):
 		_send_json({
 			"type": "response",
@@ -719,6 +740,7 @@ func _run_bridge_request(message: Dictionary) -> void:
 				_send_json({"type": "response", "id": request_id, "error": {"code": -32001, "message": "No running Godot game debugger session"}})
 	else:
 		_send_json({"type": "response", "id": request_id, "result": result})
+	return true
 
 
 func _handle_runtime_response(payload) -> void:

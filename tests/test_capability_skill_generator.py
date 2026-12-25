@@ -16,8 +16,6 @@ assert GENERATOR_SPEC is not None and GENERATOR_SPEC.loader is not None
 GENERATOR = importlib.util.module_from_spec(GENERATOR_SPEC)
 GENERATOR_SPEC.loader.exec_module(GENERATOR)
 
-VALIDATION_SUFFIX = "Parameters are validated again by the Godot host."
-
 
 def _generated_tool(description: str) -> dict:
     manifest = "tools:\n" + GENERATOR._tool_yaml("editor", "get_editor_errors", description)
@@ -31,14 +29,13 @@ def test_a_description_containing_a_colon_still_generates_a_parseable_manifest()
     # so the catalog text is free to contain colons.
     description = "Render a frame. Requires a windowed host: no headless fallback."
     tool = _generated_tool(description)
-    assert tool["description"].startswith(description)
-    assert tool["description"].endswith(VALIDATION_SUFFIX)
+    assert tool["description"] == description
 
 
 def test_a_description_with_quotes_backslashes_and_newlines_round_trips() -> None:
     description = 'Quote " and backslash \\ and colon: space\nthen a new line'
     tool = _generated_tool(description)
-    assert tool["description"] == f"{description} {VALIDATION_SUFFIX}"
+    assert tool["description"] == description
 
 
 def test_every_generated_tool_description_loads_without_losing_text() -> None:
@@ -60,7 +57,7 @@ def test_every_generated_tool_description_loads_without_losing_text() -> None:
             continue
         assert tools
         for tool in tools:
-            suffix = VALIDATION_SUFFIX
+            suffix = "."
             if tool["name"] in {"start_export_job", "get_export_job", "cancel_export_job"}:
                 suffix = "Parameters are validated by the adapter export-job contract."
             if tool["name"] == "run_project_tests":

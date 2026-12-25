@@ -1,6 +1,6 @@
 tools:
   - name: visual_shader_create
-    description: "Create a VisualShader resource under res://. Parameters are validated again by the Godot host."
+    description: "Create a VisualShader resource under res://."
     input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"shader_type":{"type":"string","enum":["spatial","canvas_item","particles"]}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
@@ -12,7 +12,7 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: visual_shader_add_node
-    description: "Add a node to a VisualShader graph. Parameters are validated again by the Godot host."
+    description: "Add a node to a VisualShader graph."
     input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"graph_stage":{"type":"string","enum":["start","process","collide","start_custom","process_custom","vertex","fragment","light"]},"node_type":{"type":"string","maxLength":500},"position":{"type":"array","items":{"type":"number"},"minItems":2,"maxItems":4}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
@@ -24,7 +24,7 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: visual_shader_connect
-    description: "Connect two VisualShader graph nodes. Parameters are validated again by the Godot host."
+    description: "Connect two VisualShader graph nodes."
     input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"graph_stage":{"type":"string","enum":["start","process","collide","start_custom","process_custom","vertex","fragment","light"]},"from_node":{"type":"integer","minimum":0},"from_port":{"type":"integer","minimum":0},"to_node":{"type":"integer","minimum":0},"to_port":{"type":"integer","minimum":0}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: false
@@ -36,7 +36,7 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: visual_shader_get_graph
-    description: "Inspect a VisualShader graph. Parameters are validated again by the Godot host."
+    description: "Inspect a VisualShader graph."
     input_schema: {"type":"object","properties":{"path":{"type":"string","pattern":"^res://","maxLength":500},"graph_stage":{"type":"string","enum":["start","process","collide","start_custom","process_custom","vertex","fragment","light"]}},"additionalProperties":true}
     output_schema: {type: object}
     read_only: true

@@ -424,7 +424,10 @@ CATEGORIES = {
         ("assert_node_state", "Assert runtime node existence and properties."),
         ("assert_screen_text", "Assert visible runtime text."),
         ("compare_screenshots", "Compare two PNGs using bounded pixel sampling."),
-        ("run_stress_test", "Measure the real time between frames: average, worst and percentiles."),
+        (
+            "run_stress_test",
+            "Measure the real time between frames: average, worst and percentiles.",
+        ),
         ("get_test_report", "Return the latest runtime test report."),
         (
             "run_project_tests",
@@ -2490,14 +2493,15 @@ def _tool_yaml(category: str, name: str, description: str) -> str:
     # makes the whole tools.yaml unparseable, which takes every tool in the
     # skill down at load time. json.dumps emits a YAML double-quoted scalar, so
     # a colon-heavy description cannot produce a broken manifest.
-    validation = "Parameters are validated again by the Godot host."
+    # Said only where it differs: the same sentence 244 times is paid by every reader.
+    validation = ""
     if name in {"start_export_job", "get_export_job", "cancel_export_job"}:
         validation = "Parameters are validated by the adapter export-job contract."
     if name == "run_project_tests":
         validation = "Parameters are validated by the adapter headless test-run contract."
     if name == "validate_csharp_script":
         validation = "Parameters are validated by the adapter C# build contract."
-    full_description = f"{description} {validation}"
+    full_description = f"{description} {validation}".strip()
     idempotent = read_only or name in {
         "assign_ui_texture",
         "start_export_job",

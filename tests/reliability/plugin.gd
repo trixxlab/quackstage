@@ -116,6 +116,18 @@ func _check_editor_errors() -> void:
 	check("prints stay out of the error list", entry(errors, "editor print 44").is_empty())
 	var log := await ask("get_output_log")
 	check("prints are in the output log", not entry(log, "editor print 44").is_empty(), log)
+	push_warning("Missing .uid file for path \"res://addons/dcc_mcp_godot/lab.gd\". The file was re-created from cache.")
+	push_warning("Missing .uid file for path \"res://hero.gd\". The file was re-created from cache.")
+	errors = await ask("get_editor_errors")
+	check("only the uid warnings of the project are reported", entry(errors, "dcc_mcp_godot/lab.gd").is_empty() and not entry(errors, "res://hero.gd").is_empty(), errors)
+	# An action of the addon that breaks must answer at once, with the reason.
+	var commands = _commands
+	_commands = Broken.new(commands)
+	var started := Time.get_ticks_msec()
+	var broken := await ask("get_scene_tree")
+	_commands = commands
+	check("a broken action answers at once", "stopped on an error of its own" in str(broken.get("__error__")) and Time.get_ticks_msec() - started < 1000, broken)
+	if Engine.get_version_info().hex >= 0x040500: check("it names the faulty line", "plugin.gd:" in str(broken.get("__error__")), broken)
 	push_error("editor failure 45")
 	var newer := await ask("get_editor_errors", {"since": errors.get("next_since", -1)})
 	check("since returns only newer entries", entry(newer, "failure 42").is_empty() and not entry(newer, "failure 45").is_empty(), newer)
@@ -334,3 +346,17 @@ func _check_stop_in_game() -> void:
 	check("Stop releases the keys held by tools", held.get("result") == false, held)
 	var again := await ask("simulate_sequence", {"events": [{"type": "key", "keycode": KEY_A, "pressed": true}, {"type": "key", "keycode": KEY_A, "pressed": false}]})
 	check("input works again after Resume", again.get("count") == 2, again)
+
+
+# Stands for an action of the addon with a mistake in it.
+class Broken:
+	extends RefCounted
+	var _real
+
+	func _init(real) -> void: _real = real
+
+	func capabilities(): return _real.capabilities()
+
+	func execute(_method: String, _params: Dictionary) -> Dictionary:
+		var nobody = null
+		return nobody.missing()

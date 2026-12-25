@@ -5261,7 +5261,7 @@ func _collect_editor_messages() -> void:
 func _record_messages(source: String, entries: Array, dropped := 0) -> void:
 	_messages_dropped += dropped
 	for raw in entries:
-		if not raw is Dictionary: continue
+		if not raw is Dictionary or _is_own_uid_warning(raw): continue
 		var entry: Dictionary = raw.duplicate(true)
 		entry["source"] = source
 		# An error raised every frame stays one line with a count. It moves to the
@@ -5278,6 +5278,13 @@ func _record_messages(source: String, entries: Array, dropped := 0) -> void:
 		if _messages.size() > MAX_MESSAGES:
 			_messages.pop_front()
 			_messages_dropped += 1
+
+
+# Godot writes the .uid files of a new addon, and says so for each of them. That
+# is nothing the project could correct.
+static func _is_own_uid_warning(entry: Dictionary) -> bool:
+	var text := str(entry.get("message", ""))
+	return entry.get("level") == "warning" and ("uid" in text.to_lower()) and "res://addons/dcc_mcp_godot/" in text
 
 
 func _get_messages(params: Dictionary, include_output: bool) -> Dictionary:
@@ -5303,6 +5310,14 @@ func _get_messages(params: Dictionary, include_output: bool) -> Dictionary:
 
 func last_message_id() -> int:
 	return _message_sequence
+
+
+# The first script error of the editor after `since`: the others follow from it.
+func first_editor_error(since: int) -> Dictionary:
+	_collect_editor_messages()
+	for entry in _messages:
+		if int(entry.id) > since and entry.source == "editor" and entry.get("level") == "script_error": return entry.duplicate(true)
+	return {}
 
 
 # The latest script error the game reported, for calls that error interrupted.

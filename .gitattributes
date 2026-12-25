@@ -4,3 +4,6 @@
 /docs/assets/dcc-buddy-godot-icon.svg text eol=lf
 /docs/assets/dcc-buddy-godot-icon-dark.svg text eol=lf
 /src/dcc_mcp_godot/godot_addon/addons/dcc_mcp_godot/dcc-buddy-godot.svg text eol=lf
+
+# The same bytes on every system: the addon is checked by digest.
+* text=auto eol=lf

@@ -1,12 +1,15 @@
 """Which parameters does each host action really read? Answered from the GDScript itself.
 
-A category used to publish one shared parameter list for all its tools: `delete_scene` announced `root_type`,
-`stop_scene` announced `overwrite`. Callers filled them in, the host ignored them, and every skill cost several times its
-useful size. The generator now keeps the shared types and only publishes the keys an action reads.
+A category used to publish one shared parameter list for all its tools: `delete_scene` announced
+`root_type`, `stop_scene` announced `overwrite`. Callers filled them in, the host ignored them, and
+every skill cost several times its useful size. The generator now keeps the shared types and only
+publishes the keys an action reads.
 
-The reader is deliberately timid. As soon as an action uses its dictionary in a way it does not understand, it says so
-(`None`) and the generator keeps the full list: a parameter too many is noise, a parameter missing is a lie.
+The reader is deliberately timid. As soon as an action uses its dictionary in a way it does not
+understand, it says so (`None`) and the generator keeps the full list: a parameter too many is
+noise, a parameter missing is a lie.
 """
+
 from __future__ import annotations
 
 import re
@@ -78,7 +81,7 @@ def _functions() -> dict[str, list[tuple[str, list[str], str]]]:
 
 
 def _reads(file: str, function: str, position: int, seen: frozenset) -> set[str] | None:
-    """Keys read by `function` from the dictionary it receives at `position`, or None when unsure."""
+    """Keys `function` reads from the dictionary it gets at `position`, or None when unsure."""
     candidates = _functions().get(function, [])
     local = [c for c in candidates if c[0] == file]
     candidates = local or candidates
@@ -93,7 +96,12 @@ def _reads(file: str, function: str, position: int, seen: frozenset) -> set[str]
     name = re.escape(names[position])
     keys: set[str] = set()
     rest = body
-    for pattern in (rf"\b{name}\.(?:get|has)\(\"(\w+)\"", rf"\b{name}\[\"(\w+)\"\]", rf"\"(\w+)\" (?:not )?in {name}\b", rf"\b{name}\.(\w+)\b(?!\()"):
+    for pattern in (
+        rf"\b{name}\.(?:get|has)\(\"(\w+)\"",
+        rf"\b{name}\[\"(\w+)\"\]",
+        rf"\"(\w+)\" (?:not )?in {name}\b",
+        rf"\b{name}\.(\w+)\b(?!\()",
+    ):
         keys |= set(re.findall(pattern, rest))
         rest = re.sub(pattern, " ", rest)
     # for key in ["shift_pressed", "ctrl_pressed"]: … params.get(key, false)
@@ -112,7 +120,16 @@ def _reads(file: str, function: str, position: int, seen: frozenset) -> set[str]
                 if deeper is None:
                     return None
                 keys |= deeper
-                rest = rest[: call.end()] + re.sub(rf"\b{name}\b", "_" * len(names[position]), rest[call.end() : call.end() + len(inside)], count=1) + rest[call.end() + len(inside) :]
+                rest = (
+                    rest[: call.end()]
+                    + re.sub(
+                        rf"\b{name}\b",
+                        "_" * len(names[position]),
+                        rest[call.end() : call.end() + len(inside)],
+                        count=1,
+                    )
+                    + rest[call.end() + len(inside) :]
+                )
     # Anything left over is a use this reader does not understand.
     return None if re.search(rf"(?<![\w.\"]){name}(?![\w\"])", rest) else keys
 
