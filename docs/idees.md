@@ -1,7 +1,7 @@
 # La grande liste
 
 Des idées pour faire de cet adaptateur l'outil que les autres dépôts n'ont pas. Établie le 22 décembre
-2026, pour Godot 4.8.
+2026, pour Godot 4.8. Mise à jour le 24 décembre 2026.
 
 - ✅ codé dans ce dépôt
 - ⭐ j'ai cherché, et je n'ai trouvé aucun outil Godot qui le fasse. Cela ne prouve pas qu'il n'existe pas.
@@ -36,7 +36,7 @@ Des idées pour faire de cet adaptateur l'outil que les autres dépôts n'ont pa
 ## 3. Des joueurs automatiques qui servent à quelque chose
 
 20. **Bot curieux.** Préfère ce qu'il n'a jamais vu, au lieu d'appuyer au hasard.
-21. ⭐ **Carte des zones jamais atteintes.** Le niveau colorié selon les passages du bot.
+21. ⭐ **Carte des zones jamais atteintes.** Le niveau colorié selon les passages du bot. La carte de l'explorateur (87) montre déjà ce qui est accessible, pas ce qui a été joué.
 22. 🔸 **Coincé !** Repérer les situations sans issue ([Aura Autopilot](https://hackernoon.com/aura-autopilot-review-i-tested-the-ai-game-testing-agent-and-it-found-every-bug) signale un écran bloqué).
 23. **Passe-muraille.** Un bot pousse contre tous les murs et liste les trous dans les collisions.
 24. **Bot qui te ressemble.** Il apprend de tes parties enregistrées.
@@ -57,14 +57,14 @@ Des idées pour faire de cet adaptateur l'outil que les autres dépôts n'ont pa
 36. **L'export est-il fidèle ?** Comparer le jeu exporté et celui de l'éditeur.
 37. **Petit ordinateur.** Limiter processeur et mémoire, puis trouver ce qui rame en premier.
 38. **Manette, clavier, tactile.** Vérifier que tout le jeu se termine avec chacun.
-39. 🔸 **Toutes les langues, tous les écrans.** Textes coupés et boutons hors cadre ([Beckett](https://forum.godotengine.org/t/beckett-zero-sidecar-mcp-server-for-godot-4-2-the-ai-sees-and-optionally-playtests-your-game/141177), [Mobile UI Doctor](https://pypi.org/project/godot-mobile-ui-doctor/)).
-40. 🔸 **Lisible par tous.** Contraste, daltonisme, taille des textes, mesurés pendant une vraie partie ([Contrast Audit Lite](https://store.godotengine.org/asset/theidlehands/contrast-audit-lite/)).
+39. ✅🔸 **Toutes les langues, tous les écrans.** Textes coupés et boutons hors cadre ([Beckett](https://forum.godotengine.org/t/beckett-zero-sidecar-mcp-server-for-godot-4-2-the-ai-sees-and-optionally-playtests-your-game/141177), [Mobile UI Doctor](https://pypi.org/project/godot-mobile-ui-doctor/)).
+40. 🔸 **Lisible par tous.** Contraste et taille des textes sont codés avec le 39, le daltonisme reste à faire. Mesurés pendant une vraie partie ([Contrast Audit Lite](https://store.godotengine.org/asset/theidlehands/contrast-audit-lite/)).
 
 ## 5. L'équilibrage
 
-41. ⭐ **Réglage automatique.** « Je veux 60 % de victoires » : le Labo essaie des centaines de réglages et propose ([godot-autosim](https://godotengine.org/asset-library/asset/5002) mesure, sans chercher).
-42. **Quel réglage compte ?** Classer les variables selon leur effet réel sur la partie.
-43. **Réglages morts.** Lister ceux qui ne changent rien.
+41. ✅⭐ **Réglage automatique.** « Je veux 60 % de victoires » : le Labo cherche les bons réglages et les propose ([godot-autosim](https://godotengine.org/asset-library/asset/5002) mesure, sans chercher).
+42. **Quel réglage compte ?** Classer les variables selon leur effet réel sur la partie. Le 41 donne déjà l'effet de chaque réglage essayé.
+43. ✅ **Réglages morts.** Le 41 dit lesquels ne changent rien.
 44. **Courbe de difficulté.** Où les bots meurent, niveau par niveau.
 45. **Tous contre tous.** Un tableau des armes, des classes ou des cartes, avec les trop fortes en rouge.
 46. **Argent du jeu.** Voir l'économie après dix heures, avant qu'un joueur ne la casse.
@@ -98,7 +98,7 @@ Des idées pour faire de cet adaptateur l'outil que les autres dépôts n'ont pa
 
 66. **Blender en direct.** Modifier un modèle et le voir dans la scène de jeu, avec son éclairage.
 67. **Fichiers inutiles, pour de vrai.** Ceux qu'aucune partie n'a jamais chargés.
-68. **Décor aléatoire garanti.** Générer mille niveaux et ne garder que ceux qui peuvent être finis.
+68. **Décor aléatoire garanti.** Générer mille niveaux et ne garder que ceux qui peuvent être finis. L'explorateur (87) en visite déjà 100 et dit combien ont un problème.
 69. **Lumière sous contrôle.** Zones trop sombres ou brûlées, mesurées le long d'une partie.
 70. **Coût d'une scène.** Ce que chaque nœud coûte vraiment, en le retirant et en rejouant.
 71. **Bande-annonce automatique.** Repérer les meilleurs moments des parties et les filmer.
@@ -121,10 +121,24 @@ Des idées pour faire de cet adaptateur l'outil que les autres dépôts n'ont pa
 82. **Code jamais joué.** Les fonctions qu'aucune partie n'a atteintes.
 83. **Visite guidée.** L'IA explique un projet inconnu en le faisant jouer.
 
+## 11. Les contrôles
+
+Tirés de la liste « Asset Doctor, World Doctor, UI Doctor… » du 24 décembre 2026.
+
+84. ✅⭐ **Nouveau ou ancien ?** Chaque problème dit s'il date d'avant le travail de l'IA. Le gardien s'en sert.
+85. ✅🔸 **Modèles 3D.** Poids, trous, miettes, pivot, textures, et le modèle qui détonne ([MeshForge 4 Lite](https://godotengine.org/asset-library/asset/edit/25048) et [AssetSentinel](https://superhivemarket.com/products/assetsentinel/docs) en contrôlent une partie).
+86. ✅🔸 **Réparation par Blender caché.** Allège, répare et repeint une copie, avec photos avant et après ([Game-Ready Pass](https://superhivemarket.com/products/game-ready-pass) le fait dans Blender).
+87. ✅⭐ **Explorateur de niveaux.** Marche, tombe et saute partout : trous, pièges, endroits inaccessibles, dans 100 mondes s'il le faut.
+88. ✅⭐ **Animations.** Pieds qui glissent, boucles qui sautent, pistes qui ne bougent rien.
+89. ✅🔸 **Références cassées.** Ce qu'une IA invente : fichiers, signaux, nœuds, actions ([godot-project-doctor](https://pypi.org/project/godot-project-doctor/) en contrôle une partie).
+90. ✅⭐ **Prêt à publier ?** Tous les contrôles, deux parties, puis oui ou non ([Godot Export Preset Doctor](https://pypi.org/project/godot-export-preset-doctor/0.1.9/) contrôle les réglages d'export).
+
+Laissés de côté : le directeur visuel (il lui faut des images, donc une carte graphique et un modèle qui voit) et l'optimisation des performances ([Godotwright Game Optimizer](https://github.com/laaielichter/godotwright-gameoptimizer) existe, et les parties cachées ne dessinent rien).
+
 ## Dans quel ordre ?
 
 1. **Mode brouillon** (15) : le plus utile au quotidien, et la technique est prête.
 2. **Trois vitesses d'image et deux versions de Godot** (33, 34) : peu de travail avec l'effet domino.
 3. **Le bug en une touche** (74), puis **Pourquoi cette ligne ?** (56).
 4. **Qui a ralenti ?** (6) et **Git** (8).
-5. **Bot curieux et carte des zones** (20, 21), base du réglage automatique (41).
+5. **Bot curieux et carte des zones** (20, 21), pour un réglage automatique (41) plus proche d'un vrai joueur.

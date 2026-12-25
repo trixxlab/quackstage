@@ -6,6 +6,7 @@ extends MarginContainer
 const Studio = preload("res://addons/dcc_mcp_godot/studio.gd")
 const Text = preload("res://addons/dcc_mcp_godot/studio_text.gd")
 const LabPanel = preload("res://addons/dcc_mcp_godot/lab_panel.gd")
+const CheckPanel = preload("res://addons/dcc_mcp_godot/check_panel.gd")
 
 const LEVEL_COLORS := {
 	"read": Color("8f98a3"),
@@ -44,6 +45,7 @@ var _restore: Button
 var _notice: Label
 var _detail: TextEdit
 var _lab: LabPanel
+var _checks: CheckPanel
 var _dialog: ConfirmationDialog
 var _dialog_text: Label
 var _dialog_files: ItemList
@@ -289,12 +291,15 @@ func _build_feed() -> Control:
 	_lab.selected_point = _selected_point
 	_lab.report.hide()
 	box.add_child(_lab.report)
+	_checks = CheckPanel.new()
+	_checks.name = "Checks"
+	_checks.setup(_studio, _lab)
 	return box
 
 
 # The report of the Labo takes the place of the activity.
 func _on_tab_changed(_index: int) -> void:
-	var in_lab := _side.get_current_tab_control() == _lab
+	var in_lab := _side.get_current_tab_control() in [_lab, _checks]
 	_lab.report.visible = in_lab
 	_feed.visible = not in_lab
 	_feed_empty.visible = not in_lab and _rows.is_empty()
@@ -422,10 +427,12 @@ func _build_side() -> Control:
 	_detail.placeholder_text = Text.get_text("detail_empty")
 	_side.add_child(_detail)
 	_side.add_child(_lab)
+	_side.add_child(_checks)
 	_side.tab_changed.connect(_on_tab_changed)
 	_side.set_tab_title(0, Text.get_text("checkpoints"))
 	_side.set_tab_title(1, Text.get_text("details"))
 	_side.set_tab_title(2, Text.get_text("lab"))
+	_side.set_tab_title(3, Text.get_text("checks"))
 	return _side
 
 

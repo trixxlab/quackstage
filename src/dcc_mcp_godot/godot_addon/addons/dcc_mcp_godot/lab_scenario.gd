@@ -87,7 +87,7 @@ static func _parse_measures(params: Dictionary) -> Dictionary:
 		if rule.has("error"): return rule
 		if rule.has("node") and not rule.has("property"): return _error("measure.%s needs a property" % name)
 		rule.how = str(given[name].get("how", "last"))
-		if rule.how not in ["last", "max", "min"]: return _error("measure.%s: how must be last, max or min" % name)
+		if rule.how not in ["last", "max", "min", "mean", "first"]: return _error("measure.%s: how must be last, first, max, min or mean" % name)
 		measures[str(name)] = rule
 	return {"measure": measures}
 

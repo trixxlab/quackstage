@@ -221,7 +221,7 @@ The original `godot-project`, `godot-scene`, and `godot-roguelike` skills remain
 
 ## Capability skills
 
-The adapter groups 179 fine-grained tools into 25 independently loadable domains:
+The adapter groups 184 fine-grained tools into 26 independently loadable domains:
 
 | Domains | Tools |
 | --- | ---: |
@@ -232,7 +232,8 @@ The adapter groups 179 fine-grained tools into 25 independently loadable domains
 | TileMap, Theme/UI, shader, resource | 25 |
 | VFX | 5 |
 | Batch/refactor, analysis, testing/QA, profiling, export | 23 |
-| Labo: hidden games, cause of a bug, comparison, variants | 7 |
+| Labo: hidden games, cause of a bug, comparison, variants, tuning | 8 |
+| Checkup: code, models, levels, menus, release, model repair | 4 |
 
 Runtime tools use the official `EditorDebuggerPlugin` and `EngineDebugger` channel, so input
 events and game-node operations run in the game process rather than the editor process. Enabling
@@ -295,8 +296,15 @@ editors never wait; `DCC_MCP_GODOT_STUDIO_MODE=free` does the same in a normal o
 The adapter can play your game out of sight, much faster than real time, without touching the project or
 your saves. **What broke it?** plays the older checkpoints, isolates the guilty lines and checks that the
 present project works without them. **Domino effect** plays the same game on two versions and lists what
-differs, in order. The AI can also rank variants of a setting, and an optional guard plays after each of
-its changes. See [The Labo](docs/labo.md).
+differs, in order. The AI can also rank variants of a setting, search for the values that reach a goal
+("60 % of wins"), and an optional guard plays after each of its changes. See [The Labo](docs/labo.md).
+
+### Checks: what the AI got wrong without any error
+
+The **Checks** tab reads the code, the 3D models and the animations, walks everywhere in a level with the
+player's own body, shows the menus on every screen, and says whether the game is ready to publish. It
+tells what the AI has just broken from what was already there, and repairs a copy of a heavy or damaged
+model in a hidden Blender. See [Checks](docs/checkup.md).
 
 ### Errors, waiting and real input
 

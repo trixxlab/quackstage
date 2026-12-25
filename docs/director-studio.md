@@ -78,6 +78,12 @@ meanwhile.
 The **Labo** tab plays the game out of sight to look for crashes, to find which change broke it or to
 compare two versions. See [The Labo](labo.md).
 
+## Checks
+
+The **Checks** tab looks for broken references, damaged models, holes in levels and unreadable menus,
+says whether the game is ready to publish, and repairs models with a hidden Blender. What the AI has just
+broken comes first. See [Checks](checkup.md).
+
 ## Automation
 
 A headless editor, or one started with `dcc-mcp-godot unattended`, has nobody to answer: nothing waits

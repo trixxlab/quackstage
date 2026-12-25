@@ -56,6 +56,7 @@ const READS := [
 
 const GAMES := [
 	"lab_play", "lab_find_cause", "lab_compare", "lab_try_variants", "lab_cancel",
+	"lab_tune", "check_project", "check_world", "check_interface",
 	"play_scene", "stop_scene", "simulate_key", "simulate_mouse_click",
 	"simulate_mouse_move", "simulate_action", "simulate_sequence", "set_game_node_property",
 	"capture_frames", "cancel_capture_frames", "start_recording", "stop_recording",
@@ -65,6 +66,7 @@ const GAMES := [
 ]
 
 const WRITES := [
+	"repair_model",
 	"project.write_script", "scene.create_node", "scene.set_property", "scene.save",
 	"create_animation", "add_animation_track", "set_animation_keyframe",
 	"create_animation_tree", "set_tree_parameter", "add_state_machine_state",
@@ -125,6 +127,7 @@ static func is_hidden(method: String) -> bool:
 static func level(method: String, params: Dictionary) -> String:
 	var name := short_name(method)
 	if name in RISKS: return RISKY
+	if name == "repair_model": return WRITE if params.has("save_as") else GAME
 	if name in READS: return READ
 	if name in GAMES: return GAME
 	if name == "batch_execute":
@@ -143,6 +146,7 @@ static func reason(method: String, params: Dictionary) -> String:
 		for step in _steps(params):
 			if step in RISKS: return RISKS[step]
 	if name in RISKS: return RISKS[name]
+	if name == "repair_model": return "write"
 	if name == "lab_try_variants" and params.get("variants") is Array:
 		for variant in params.variants:
 			if variant is Dictionary and not variant.get("edits", []).is_empty(): return "variant"

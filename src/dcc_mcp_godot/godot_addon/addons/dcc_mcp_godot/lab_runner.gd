@@ -13,6 +13,9 @@ const USER_FOLDERS := {
 }
 const STARTUP_MS := 25000
 const MAX_LOG_LINES := 12
+# The system may refuse to start a program for a moment, when it is very busy.
+const START_TRIES := 5
+const RETRY_MS := 800
 
 
 class Run extends RefCounted:
@@ -21,6 +24,8 @@ class Run extends RefCounted:
 	var folder := ""
 	var pid := -1
 	var started_ms := 0
+	var refusals := 0
+	var not_before_ms := 0
 	var result := {}
 
 
@@ -73,7 +78,7 @@ func process() -> void:
 		var elapsed: int = Time.get_ticks_msec() - run.started_ms
 		if OS.is_process_running(run.pid):
 			# Half the speed of a real game is already far too slow: it is stuck.
-			if elapsed < STARTUP_MS + int(run.job.frames) * 2000.0 / FPS: continue
+			if elapsed < int(run.job.get("limit_ms", STARTUP_MS + int(run.job.get("frames", 0)) * 2000.0 / FPS)): continue
 			OS.kill(run.pid)
 			_close(run, {"status": "failed", "failure": {"kind": "frozen", "message": "The game stopped responding"}})
 		else: _close(run, _read(run))
@@ -81,32 +86,53 @@ func process() -> void:
 
 
 func _start_waiting() -> void:
-	while not _waiting.is_empty() and _active.size() < slots:
-		var run: Run = _waiting.pop_front()
-		if not _launch(run):
-			run.end({"status": "error", "failure": {"kind": "lab", "message": "A hidden game could not be started"}})
+	while _active.size() < slots:
+		var index := _waiting.find_custom(func(waiting: Run) -> bool: return waiting.not_before_ms <= Time.get_ticks_msec())
+		if index < 0: return
+		var run: Run = _waiting.pop_at(index)
+		if _launch(run): continue
+		remove_folder(run.folder)
+		run.refusals += 1
+		run.not_before_ms = Time.get_ticks_msec() + RETRY_MS
+		if run.refusals < START_TRIES: _waiting.push_front(run)
+		else: run.end({"status": "error", "failure": {"kind": "lab", "message": "The system refused %d times to start %s. Close other programs, then try again" % [START_TRIES, "Blender" if run.job.has("command") else "a hidden game"]}})
 
 
 func _launch(run: Run) -> bool:
 	run.folder = new_folder()
 	if run.folder.is_empty(): return false
+	# Another program than Godot (check_repair.gd) writes its own answer.
+	if run.job.has("command"): return _start(run, run.job.command[0], run.job.command.slice(1))
 	run.job.out = run.folder.path_join("result.bin")
 	var path := run.folder.path_join("job.bin")
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	if file == null: return false
 	file.store_var(run.job)
 	file.close()
-	var arguments := [
-		"--headless", "--path", ProjectSettings.globalize_path("res://").trim_suffix("/"),
+	var arguments := (_window_arguments() if run.job.get("window", false) else ["--headless"]) + [
+		"--path", ProjectSettings.globalize_path("res://").trim_suffix("/"),
 		"--fixed-fps", str(FPS), "--log-file", run.folder.path_join("godot.log"),
-		"--script", PLAYER, "--", "--dcc-lab=" + path,
+		"--script", run.job.get("script", PLAYER), "--", "--dcc-lab=" + path,
 	]
+	return _start(run, OS.get_executable_path(), arguments)
+
+
+# Many games build no interface without a screen. A real window, outside of what
+# the screens show and that nothing draws, lets them believe that there is one.
+static func _window_arguments() -> Array:
+	var arguments := ["--display-driver", "windows" if OS.get_name() == "Windows" else "x11", "--rendering-driver", "dummy", "--audio-driver", "Dummy", "--windowed", "--position", "-20000,-20000"]
+	var editor := 0 if DisplayServer.get_name() == "headless" else DisplayServer.window_get_native_handle(DisplayServer.WINDOW_HANDLE)
+	# Tied to the editor, it stays out of the task bar and where it was put.
+	return arguments + (["--wid", str(editor)] if editor != 0 else [])
+
+
+func _start(run: Run, program: String, arguments: Array) -> bool:
 	# A child inherits the environment. Nothing else runs between these lines.
 	var saved := {}
 	for name in USER_FOLDERS[OS.get_name()]:
 		saved[name] = OS.get_environment(name) if OS.has_environment(name) else null
 		OS.set_environment(name, run.folder)
-	run.pid = OS.create_process(OS.get_executable_path(), arguments)
+	run.pid = OS.create_process(program, arguments)
 	for name in saved:
 		if saved[name] == null: OS.unset_environment(name)
 		else: OS.set_environment(name, saved[name])
@@ -118,6 +144,9 @@ func _launch(run: Run) -> bool:
 
 
 func _read(run: Run) -> Dictionary:
+	if run.job.has("command"):
+		var answer = JSON.parse_string(FileAccess.get_file_as_string(run.job.answer)) if FileAccess.file_exists(run.job.answer) else null
+		return answer if answer is Dictionary and answer.has("status") else {"status": "failed", "failure": {"kind": "crash", "message": "it stopped without an answer (exit code %d)" % OS.get_process_exit_code(run.pid)}}
 	if FileAccess.file_exists(run.job.out):
 		var result = FileAccess.open(run.job.out, FileAccess.READ).get_var()
 		if result is Dictionary and result.has("status"): return result

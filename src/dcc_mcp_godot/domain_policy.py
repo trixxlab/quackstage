@@ -41,6 +41,7 @@ _DOMAIN_TO_SKILL = {
     "audio": "godot-audio",
     "batch-refactor": "godot-batch-refactor",
     "build-optimization": "godot-build-optimization",
+    "checkup": "godot-checkup",
     "csharp": "godot-csharp",
     "editor": "godot-editor",
     "export": "godot-export",

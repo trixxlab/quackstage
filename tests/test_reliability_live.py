@@ -101,8 +101,8 @@ def _project(tmp_path: Path) -> Path:
     shutil.copytree(ADDONS, project / "addons")
     fixture = project / "addons" / "reliability"
     fixture.mkdir()
-    for name in ("plugin.cfg", "plugin.gd", "studio_checks.gd", "lab_checks.gd"):
-        shutil.copy2(FIXTURES / name, fixture / name)
+    for source in [FIXTURES / "plugin.cfg", FIXTURES / "plugin.gd", *FIXTURES.glob("*_checks.gd")]:
+        shutil.copy2(source, fixture / source.name)
     files = {
         "base.tscn": BASE,
         "inherited.tscn": INHERITED,
@@ -143,7 +143,7 @@ def _run(tmp_path: Path, project: Path, *arguments: str, suite: str = "") -> str
         text=True,
         encoding="utf-8",
         errors="replace",
-        timeout=90,
+        timeout=180,
         check=False,
     )
     return result.stdout + result.stderr
@@ -166,7 +166,17 @@ def test_game_tools_match_the_running_game(tmp_path: Path) -> None:
 
 
 @pytest.mark.parametrize(
-    ("suite", "minimum"), [("editor", 50), ("play", 16), ("studio", 52), ("lab", 43)]
+    ("suite", "minimum"),
+    [
+        ("editor", 50),
+        ("play", 16),
+        ("studio", 52),
+        ("lab", 47),
+        ("check", 35),
+        ("world", 14),
+        ("screens", 13),
+        ("tune", 10),
+    ],
 )
 def test_editor_tools_match_the_project(tmp_path: Path, suite: str, minimum: int) -> None:
     _godot()

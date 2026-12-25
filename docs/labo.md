@@ -1,7 +1,7 @@
 # The Labo
 
 The Labo plays your game out of sight, several games at a time and much faster than real time. It
-answers four questions:
+answers five questions:
 
 | Button | Tool | Question |
 | --- | --- | --- |
@@ -9,6 +9,9 @@ answers four questions:
 | **What broke it?** | `lab_find_cause` | Which change broke it, down to the lines? |
 | **Domino effect** | `lab_compare` | What does a change really change, and in what order? |
 | | `lab_try_variants` | Which of these settings or edits works best? |
+| | `lab_tune` | Which values bring the game to my goal? |
+
+It also runs the [checks](checkup.md) of code, models, levels, menus and releases.
 
 It never writes to the project, and each hidden game gets an empty `user://` folder, so your saves are
 neither read nor touched. It needs Windows or Linux.
@@ -29,7 +32,9 @@ bot. The AI can do more: its tools are in the `godot-lab` skill.
 
 A game fails when a script error happens, when it crashes, freezes or closes itself, or when a rule is
 broken. A rule holds `always` (from `after` seconds), `once` or at the `end`. A rule can also count the
-nodes of a `group`. `"."` is the root of the scene and `/root/Name` an autoload.
+nodes of a `group`. `"."` is the root of the scene and `/root/Name` an autoload. A `property` may go
+deeper, through objects, dictionaries and lists: `position:x`, `state:rides:0:price`. When `set` names a
+place that the game has not built yet, it is changed as soon as it exists, within 3 s of play.
 
 A failure comes with its message, file, line and stack, and with the fewest inputs that still cause it.
 
@@ -59,10 +64,42 @@ is played again, next to the present version. A value that already differs betwe
 version is left out. What is left is the change itself (first frame), then what follows from it, in order.
 Objects and dictionaries held by nodes are followed too, up to four levels deep.
 
+## Tuning
+
+`lab_tune` takes one to four numbers with their bounds, and a goal:
+
+```json
+{
+  "scene": "res://duel.tscn", "seconds": 30, "games": 10,
+  "tune": [{"node": "Boss", "property": "health", "min": 50, "max": 500}],
+  "expect": [{"node": "Hero", "property": "won", "value": true, "when": "end"}],
+  "goal": {"pass_rate": 0.6}
+}
+```
+
+The goal is a share of games that keep the rules (`pass_rate`), a value for a measure
+(`{"measure": "length", "value": 90}`), or the best of a measure (`{"measure": "gold", "best": "max"}`).
+
+Every try plays the same seeds, so two tries differ by their settings only. The search spreads over the
+whole range, then closes in on the best try. At the end, each setting is moved alone from one end to the
+other, and the best values are played again on other seeds.
+
+| Answer | Meaning |
+| --- | --- |
+| `reached` | the goal is reached, within `within` |
+| `closest` | it is not, after this many tries |
+| `no_effect` | none of these settings changes the result |
+| `idle_settings` | the settings that change nothing here |
+| `on_other_games`, `unsure` | what the same values give on other seeds, and whether they disagree |
+
+Nothing is written to the project. A share of games needs many games: with 10 of them, one game is
+already 10 %. A bot, or fixed inputs, is not a player: the figures are a starting point.
+
 ## Guard
 
 When it is on, the guard plays the game a few seconds after each burst of changes by the AI. If the game
-breaks, it looks for the cause and opens the panel. The AI reads the same verdict with `lab_result`. It
+breaks, it looks for the cause and opens the panel. If the game holds, it looks for new errors in the
+code that would break it later (see [Checks](checkup.md)). The AI reads the same verdict with `lab_result`. It
 is off by default, and gives way to any other experiment.
 
 ## How it works
@@ -85,4 +122,4 @@ a real 765 MB game, four games of 20 s in 10 s, and the guilty line among three 
 - An older version uses today's imported images, sounds and models. It cannot be played if its C# code
   differs, if it needs a `class_name` that is gone, or if a changed file was too large for a checkpoint.
 - The cause is searched in the checkpoints of this project folder (the last 40), not in Git.
-- One experiment at a time, 160 games at most.
+- One experiment at a time, 160 games at most, or 400 for `lab_tune`.

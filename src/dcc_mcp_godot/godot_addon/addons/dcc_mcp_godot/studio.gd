@@ -389,6 +389,7 @@ func _begin_restore_point() -> void:
 
 func _on_checkpoint_finished(result: Dictionary) -> void:
 	_last_point_ms = Time.get_ticks_msec()
+	if lab.session_point.is_empty() and not checkpoints.points.is_empty(): lab.session_point = checkpoints.points.back().id
 	if result.has("error"): notice.emit(Text.get_text("checkpoint_failed") % result.error, true)
 	if not _restore.is_empty():
 		if not _restore.has("started"):

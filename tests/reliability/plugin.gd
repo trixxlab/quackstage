@@ -28,7 +28,7 @@ func _enter_tree() -> void:
 	match OS.get_environment("DCC_RELIABILITY_SUITE"):
 		"editor": _run_editor.call_deferred()
 		"play": _run_play.call_deferred()
-		"studio", "lab":
+		"studio", "lab", "check", "world", "screens", "tune":
 			_studio_checks = load("res://addons/reliability/%s_checks.gd" % OS.get_environment("DCC_RELIABILITY_SUITE")).new()
 			_studio_checks.run.call_deferred(self)
 
@@ -46,6 +46,12 @@ func done() -> void:
 
 func frames(count: int) -> void:
 	for index in count: await get_tree().process_frame
+
+
+func files_ready() -> void:
+	var deadline := Time.get_ticks_msec() + 15000
+	await frames(3)
+	while EditorInterface.get_resource_filesystem().is_scanning() and Time.get_ticks_msec() < deadline: await frames(5)
 
 
 func pause(seconds: float) -> void:

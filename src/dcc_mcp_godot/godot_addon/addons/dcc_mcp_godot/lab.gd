@@ -21,12 +21,18 @@ const Diff = preload("res://addons/dcc_mcp_godot/lab_diff.gd")
 const Scenario = preload("res://addons/dcc_mcp_godot/lab_scenario.gd")
 const Checkpoints = preload("res://addons/dcc_mcp_godot/studio_checkpoints.gd")
 const Text = preload("res://addons/dcc_mcp_godot/studio_text.gd")
+const Checkup = preload("res://addons/dcc_mcp_godot/checkup.gd")
 
 const TOOLS := {
 	"lab_play": "play",
 	"lab_find_cause": "find_cause",
 	"lab_compare": "compare",
 	"lab_try_variants": "variants",
+	"lab_tune": "tune",
+	"check_project": "project",
+	"check_world": "world",
+	"check_interface": "interface",
+	"repair_model": "repair",
 }
 const OTHER_TOOLS := ["lab_result", "lab_cancel", "list_checkpoints"]
 const DEFAULT_WAIT_S := 30
@@ -47,6 +53,8 @@ const SETTINGS_FILE := "res://project.godot"
 # The running experiment, or the last one.
 var job := {}
 var guard_enabled := false
+# The checkpoint made before the first change of the AI in this session.
+var session_point := ""
 # {"status": "" | "running" | "passed" | "failed", "time", "result"}
 var guard := {"status": ""}
 # What was asked when the game last failed, to look for the cause of that.
@@ -55,6 +63,7 @@ var failing_params := {}
 var _plugin
 var _checkpoints: Checkpoints
 var _runner := Runner.new()
+
 var _jobs := {}
 var _sequence := 0
 var _waits: Array[Dictionary] = []
@@ -162,7 +171,7 @@ func start(kind: String, params: Dictionary, by_user := false) -> Dictionary:
 		cancel()
 	if not Runner.is_supported(): return {"error": "The Labo needs Windows or Linux: elsewhere it cannot keep the saves of the player apart"}
 	if kind == "compare" and not params.has("seconds"): params = params.merged({"seconds": COMPARE_SECONDS})
-	var scenario := Scenario.parse(params)
+	var scenario := Checkup.parse(kind, params) if kind in Checkup.KINDS else Scenario.parse(params)
 	if scenario.has("error"): return scenario
 	if kind == "variants":
 		var variants := Scenario.parse_variants(params, MAX_VARIANTS)
@@ -196,21 +205,23 @@ func _work(current: Dictionary) -> void:
 		"find_cause": result = await _find_cause(current)
 		"compare": result = await _compare(current)
 		"variants": result = await _try_variants(current)
+		_: result = await Checkup.new(self).run(current)
 	for folder in current.folders: _runner.remove_folder(folder)
 	if current.status != "running": return
 	var moved := _file_changed_since(current) if not result.has("problem") else ""
+	if result.has("saved"): project_changed()
 	if not moved.is_empty(): result.moved = "%s changed while the Labo was playing. Play again to be sure." % moved
 	current.result = result
 	current.status = "failed" if result.has("problem") else "done"
 	current.ended_ms = Time.get_ticks_msec()
-	if current.kind in ["play", "guard"] and result.has("verdict"): failing_params = {} if result.verdict == "passed" else current.params
+	if current.kind in ["play", "guard"] and result.has("verdict"): failing_params = {} if result.verdict in ["passed", "findings"] else current.params
 	changed.emit()
 	if current.kind == "guard" and guard.status == "failed": broken.emit()
 
 
 # The hidden games read the files on disk: were they still the same at the end?
 static func _file_changed_since(current: Dictionary) -> String:
-	for path: String in current.disk:
+	for path: String in current.get("disk", {}):
 		var entry: Dictionary = current.disk[path]
 		if entry.has("unsaved") or _is_generated(path): continue
 		var time := FileAccess.get_modified_time(path)
@@ -227,7 +238,7 @@ func _step(current: Dictionary, step: String) -> void:
 # Play games for an experiment. Once it is cancelled, or has played too many,
 # every game answers "cancelled" and the experiment runs to its end at once.
 func _games(current: Dictionary, plays: Array, enough := Callable()) -> Array:
-	if current.status != "running" or current.games + plays.size() > MAX_GAMES:
+	if current.status != "running" or current.games + plays.size() > current.get("max_games", MAX_GAMES):
 		current.exhausted = true
 		return plays.map(func(_play): return {"status": "cancelled"})
 	current.games += plays.size()
@@ -722,6 +733,11 @@ func _guard(current: Dictionary) -> Dictionary:
 		var cause := await _find_cause(current)
 		if current.status != "running": return value
 		if cause.get("verdict") in ["found", "always_failing", "unstable"]: value = cause
+	if value.get("verdict") == "passed":
+		_step(current, "project")
+		var broken_lines: Dictionary = await Checkup.new(self).new_code_errors(current)
+		if current.status != "running": return value
+		if not broken_lines.is_empty(): value = broken_lines
 	guard.status = "" if value.has("problem") else ("passed" if value.verdict == "passed" else "failed")
 	guard.result = value
 	return value

@@ -12,6 +12,7 @@ const State = preload("res://addons/dcc_mcp_godot/lab_state.gd")
 
 const ARGUMENT := "--dcc-lab="
 const FPS := 60
+const LATE_FRAMES := 180
 const KEPT_ERRORS := 8
 const KEPT_DIFFERENCES := 60
 const SHOWN_TEXT := 90
@@ -24,11 +25,17 @@ var _result := {}
 var _errors: Array[Dictionary] = []
 var _seen := {}
 var _measures := {}
+var _sums := {}
+var _counts := {}
 var _state: State
 var _trace: FileAccess
 var _theirs := {}
 var _differences: Array[Dictionary] = []
 var _different := {}
+# Values whose place does not exist yet: many games build themselves while running.
+var _late := []
+# Added to the result by the checks (check_worker.gd).
+var _extra := {}
 
 
 func _init() -> void:
@@ -51,20 +58,40 @@ func _initialize() -> void:
 	if scene == null:
 		_finish("failed", _errors[0].duplicate() if not _errors.is_empty() else {"kind": "broken", "message": "%s cannot be loaded" % _job.scene})
 		return
-	if not _result.is_empty(): return
+	# A world is often built in _ready: its seed must be there before.
+	if not _result.is_empty() or not _set_values(_job.get("early", []), scene): return
 	root.add_child(scene)
 	current_scene = scene
-	for change in _job.set:
-		var node := _node(change.node)
-		var names := NodePath(str(change.property)).get_as_property_path()
-		if node == null or not str(names.get_subname(0)) in node:
-			_finish("invalid", {"kind": "lab", "message": "Nothing to set: %s has no %s" % [change.node, change.property]})
-			return
-		node.set_indexed(names, _like(node.get_indexed(names), change.value))
+	_late = _job.set.duplicate()
+	_set_late()
+	if not _result.is_empty(): return
 	if _job.trace != "":
 		_state = State.new()
 		_trace = FileAccess.open_compressed(_job.trace, FileAccess.READ if _job.compare else FileAccess.WRITE, FileAccess.COMPRESSION_ZSTD)
 	process_frame.connect(_on_frame)
+
+
+func _set_values(changes: Array, scene: Node) -> bool:
+	for change in changes:
+		var node: Node = root.get_node_or_null(change.node) if str(change.node).begins_with("/root") else scene.get_node_or_null(change.node)
+		var names := NodePath(str(change.property)).get_as_property_path()
+		var found: Array = [false] if node == null else _reach(node, names)
+		if not found[0]:
+			_finish("invalid", {"kind": "lab", "message": "Nothing to set: %s has no %s" % [change.node, change.property]})
+			return false
+		_put(node, names, 0, _like(found[1], change.value))
+	return true
+
+
+func _set_late() -> void:
+	for change in _late.duplicate():
+		var node := _node(change.node)
+		var names := NodePath(str(change.property)).get_as_property_path()
+		if node != null and _reach(node, names)[0]: _late.erase(change)
+		# A property that the script does not declare will never come.
+		elif node == null or str(names.get_subname(0)) in node:
+			if _frame < mini(LATE_FRAMES, int(_job.frames) - 1): continue
+		if not _set_values([change], current_scene): return
 
 
 # The game may leave by itself: that is an end like any other.
@@ -76,6 +103,7 @@ func _on_frame() -> void:
 	if not _result.is_empty(): return
 	_frame += 1
 	_read_errors()
+	if not _late.is_empty() and current_scene != null: _set_late()
 	if _result.is_empty() and current_scene != null:
 		_check("always")
 		_measure()
@@ -83,7 +111,7 @@ func _on_frame() -> void:
 	if not _result.is_empty(): return
 	if _frame >= int(_job.frames):
 		_check("end")
-		if _result.is_empty(): _finish("passed", {})
+		if _result.is_empty(): _at_end()
 		return
 	while _next_event < _job.events.size() and int(_job.events[_next_event].frame) <= _frame:
 		var event := Recorder.build(_job.events[_next_event])
@@ -91,6 +119,11 @@ func _on_frame() -> void:
 		if event == null: continue
 		Input.parse_input_event(event)
 		Input.flush_buffered_events()
+
+
+# The checks look at the game here, once it has been played.
+func _at_end() -> void:
+	_finish("passed", {})
 
 
 func _finish(status: String, failure: Dictionary) -> void:
@@ -103,6 +136,7 @@ func _finish(status: String, failure: Dictionary) -> void:
 		"errors": _errors,
 		"errors_watched": _log != null,
 	}
+	_result.merge(_extra)
 	if not failure.is_empty(): _result.failure = failure.merged({"frame": _frame, "time": _result.time})
 	if _job.compare: _result.differences = _differences
 	if _trace != null: _trace.close()
@@ -143,8 +177,44 @@ func _read(subject: Dictionary) -> Array:
 	if node == null: return [false, null]
 	if not subject.has("property"): return [true, node.name]
 	var names := NodePath(str(subject.property)).get_as_property_path()
-	if not str(names.get_subname(0)) in node: return [false, null]
-	return [true, node.get_indexed(names)]
+	return _reach(node, names)
+
+
+# Follow "state:rides:0:price" through objects, dictionaries, lists and vectors.
+static func _reach(from: Object, names: NodePath) -> Array:
+	var value = from
+	for index in names.get_subname_count():
+		var key = _key_in(value, str(names.get_subname(index)))
+		if key == null: return [false, null]
+		value = value.get(key) if value is Object else value[key]
+	return [true, value]
+
+
+# The key as this value spells it, or null when it has none.
+static func _key_in(value, name: String):
+	match typeof(value):
+		TYPE_OBJECT: return name if is_instance_valid(value) and name in value else null
+		TYPE_DICTIONARY:
+			for key in [name, StringName(name), int(name) if name.is_valid_int() else null]:
+				if key != null and value.has(key): return key
+			return null
+		TYPE_VECTOR2, TYPE_VECTOR2I, TYPE_VECTOR3, TYPE_VECTOR3I, TYPE_VECTOR4, TYPE_VECTOR4I, TYPE_QUATERNION: return name if name in ["x", "y", "z", "w"].slice(0, {TYPE_VECTOR2: 2, TYPE_VECTOR2I: 2, TYPE_VECTOR3: 3, TYPE_VECTOR3I: 3}.get(typeof(value), 4)) else null
+		TYPE_COLOR: return name if name in ["r", "g", "b", "a", "h", "s", "v"] else null
+		TYPE_RECT2, TYPE_RECT2I, TYPE_AABB: return name if name in ["position", "size", "end"] else null
+		TYPE_TRANSFORM2D: return name if name in ["x", "y", "origin"] else null
+		TYPE_TRANSFORM3D: return name if name in ["basis", "origin"] else null
+		TYPE_BASIS: return name if name in ["x", "y", "z"] else null
+	if typeof(value) >= TYPE_ARRAY and name.is_valid_int() and int(name) >= 0 and int(name) < value.size(): return int(name)
+	return null
+
+
+# Returns `into` with the value inside: a vector is a copy, to be put back.
+static func _put(into, names: NodePath, index: int, value):
+	var key = _key_in(into, str(names.get_subname(index)))
+	if index < names.get_subname_count() - 1: value = _put(into.get(key) if into is Object else into[key], names, index + 1, value)
+	if into is Object: into.set(key, value)
+	else: into[key] = value
+	return into
 
 
 func _check(moment: String) -> void:
@@ -216,6 +286,10 @@ func _measure() -> void:
 		if rule.how == "last" or not _measures.has(name): _measures[name] = value
 		elif rule.how == "max": _measures[name] = maxf(_measures[name], value)
 		elif rule.how == "min": _measures[name] = minf(_measures[name], value)
+		if rule.how == "mean":
+			_sums[name] = _sums.get(name, 0.0) + value
+			_counts[name] = _counts.get(name, 0) + 1
+			_measures[name] = _sums[name] / _counts[name]
 
 
 # --- Comparing two versions -----------------------------------------------------

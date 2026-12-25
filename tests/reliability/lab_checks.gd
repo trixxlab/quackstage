@@ -62,6 +62,7 @@ func run(test) -> void:
 	await _check_compare()
 	await _check_variants()
 	await _check_requests()
+	await _check_refusal()
 	await _check_guard()
 	t.done()
 
@@ -199,6 +200,13 @@ func _check_variants() -> void:
 	if result.has("ranking"):
 		t.check("a broken variant comes last", result.ranking[-1].variant == "broken" and result.ranking[-1].passed == 0 and result.ranking[-1].has("failure"), result.ranking[-1])
 		t.check("an edited script really runs", result.ranking.any(func(item): return item.variant == "double" and item.measures.far > 900), result.ranking)
+	var deep := await _ask("lab_play", {"seconds": 1, "games": 1, "events": [], "set": [{"node": "Hero", "property": "names:1", "value": "changed"}, {"node": "Hero", "property": "bag:content:deep:weight", "value": 4}, {"node": "Hero", "property": "position:y", "value": 7}], "measure": {
+		"name": {"node": "Hero", "property": "names:1"}, "weight": {"node": "Hero", "property": "bag:content:deep:weight"}, "y": {"node": "Hero", "property": "position:y"}}})
+	t.check("a value deep in lists and dictionaries can be set and read", str(deep.get("measures", deep)).contains("changed") and str(deep.get("measures")).contains("4.0") and str(deep.get("measures")).contains("7.0"), deep)
+	var missing := await _ask("lab_play", {"seconds": 1, "games": 1, "events": [], "set": [{"node": "Hero", "property": "names:9", "value": "x"}]})
+	var late := await _ask("lab_play", {"seconds": 2, "games": 1, "events": [], "set": [{"node": "Hero/Late", "property": "position:x", "value": 5}], "measure": {"x": {"node": "Hero/Late", "property": "position:x"}}})
+	t.check("a node that never comes is told", "has no position:x" in str(late), late)
+	t.check("a place that is not in the list is told", "has no names:9" in str(missing), missing)
 	t.check("variants leave the project alone", FileAccess.get_file_as_string("res://lab_hero.gd") == disk)
 
 
@@ -216,6 +224,13 @@ func _check_requests() -> void:
 	t.check("no hidden game is left", lab._runner._active.is_empty())
 	var points: Dictionary = await t.ask("list_checkpoints")
 	t.check("checkpoints can be listed", points.checkpoints.size() >= 3 and points.checkpoints[0].has("id"), points.checkpoints.size())
+
+
+# The system may refuse to start a program: say it, after a few tries.
+func _check_refusal() -> void:
+	var from := Time.get_ticks_msec()
+	var result: Dictionary = (await lab._runner.play([{"command": ["res://no_such_program"], "answer": "res://nothing.json", "limit_ms": 5000}]))[0]
+	t.check("a program that does not start is told, not waited for", result.status in ["error", "failed"] and Time.get_ticks_msec() - from < 10000 and lab._runner._waiting.is_empty(), result)
 
 
 func _check_guard() -> void:

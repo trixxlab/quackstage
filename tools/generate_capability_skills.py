@@ -443,9 +443,32 @@ CATEGORIES = {
             "lab_try_variants",
             "Play several settings or edits without changing the project, and rank them.",
         ),
+        (
+            "lab_tune",
+            "Search for the settings that bring the game to a goal, such as a win rate.",
+        ),
         ("lab_result", "Wait for a running experiment, or read the last one."),
         ("lab_cancel", "Stop the running experiment."),
         ("list_checkpoints", "List the saved states of the project files, newest first."),
+    ],
+    "checkup": [
+        (
+            "check_project",
+            "Check code, files, 3D models, animations and release readiness, "
+            "and tell new problems from old ones.",
+        ),
+        (
+            "check_world",
+            "Explore a level with the player's own body: holes, traps and places out of reach.",
+        ),
+        (
+            "check_interface",
+            "Check the menus on several screens and languages: cut, covered or unreadable.",
+        ),
+        (
+            "repair_model",
+            "Repair and lighten a copy of a 3D model in a hidden Blender.",
+        ),
     ],
     "profiling": [
         ("get_performance_monitors", "Return runtime Performance monitor values."),
@@ -620,7 +643,10 @@ LAB_SUBJECT = {
         **NODE_PATH,
         "description": '"." is the root of the played scene, "/root/Name" an autoload.',
     },
-    "property": {**STRING, "description": 'May name a part: "position:x".'},
+    "property": {
+        **STRING,
+        "description": 'May name a part: "position:x", "state:rides:0:price".',
+    },
 }
 LAB_CHANGES = {
     "type": "array",
@@ -745,7 +771,11 @@ LAB_MEASURE = {
         "properties": {
             **LAB_SUBJECT,
             "group": STRING,
-            "how": {"type": "string", "enum": ["last", "max", "min"], "default": "last"},
+            "how": {
+                "type": "string",
+                "enum": ["last", "first", "max", "min", "mean"],
+                "default": "last",
+            },
         },
     },
 }
@@ -824,10 +854,222 @@ LAB_PROPERTIES = {
     ),
     "lab_cancel": ({}, []),
     "list_checkpoints": ({}, []),
+    "lab_tune": (
+        {
+            **LAB_SCENARIO,
+            "measure": LAB_MEASURE,
+            "tune": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 4,
+                "items": {
+                    "type": "object",
+                    "additionalProperties": False,
+                    "required": ["node", "property", "min", "max"],
+                    "properties": {
+                        **LAB_SUBJECT,
+                        "min": {"type": "number"},
+                        "max": {"type": "number"},
+                        "step": {"type": "number", "exclusiveMinimum": 0},
+                    },
+                },
+                "description": "Numbers to look for, each between its min and its max.",
+            },
+            "goal": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "pass_rate": {
+                        "type": "number",
+                        "minimum": 0,
+                        "maximum": 1,
+                        "description": "Share of games that keep the `expect` rules.",
+                    },
+                    "measure": {**STRING, "description": "Name of one of the measures."},
+                    "value": {"type": "number", "description": "What the measure should be."},
+                    "best": {"type": "string", "enum": ["max", "min"]},
+                    "within": {
+                        "type": "number",
+                        "minimum": 0,
+                        "description": "Distance to the goal that is good enough.",
+                    },
+                },
+                "description": "{pass_rate}, {measure, value} or {measure, best}.",
+            },
+            "tries": {"type": "integer", "minimum": 4, "maximum": 80, "default": 30},
+        },
+        ["tune", "goal"],
+    ),
+}
+CHECK_SINCE = {
+    **STRING,
+    "description": (
+        "Checkpoint to compare with. Default: before the first change of this session. "
+        '"none" compares with nothing.'
+    ),
+}
+CHECK_PLACES = {"type": "array", "maxItems": 100, "items": STRING}
+CHECK_SCENARIO = {
+    **{key: LAB_SCENARIO[key] for key in ("events", "set", "wait_s")},
+    "seconds": {
+        "type": "number",
+        "exclusiveMinimum": 0,
+        "maximum": 120,
+        "description": "Game time before looking, for a level or a menu that takes time to appear.",
+    },
+    "since": CHECK_SINCE,
+}
+CHECK_PROPERTIES = {
+    "check_project": (
+        {
+            "areas": {
+                "type": "array",
+                "minItems": 1,
+                "items": {"type": "string", "enum": ["code", "models", "animations", "release"]},
+                "description": (
+                    "Default: code, models and animations. `release` checks everything, plays "
+                    "the game and answers go, go_with_reserves or no_go."
+                ),
+            },
+            "paths": {
+                "type": "array",
+                "items": PATH,
+                "description": "Only these files or folders.",
+            },
+            "budget": {
+                "type": "object",
+                "additionalProperties": False,
+                "properties": {
+                    "triangles": {"type": "integer", "minimum": 1},
+                    "texture": {"type": "integer", "minimum": 1, "description": "Largest side."},
+                    "materials": {"type": "integer", "minimum": 1},
+                },
+                "description": "Limits for one model. Default: from the project's renderer.",
+            },
+            "addons": {"type": "boolean", "default": False, "description": "Check addons too."},
+            "since": CHECK_SINCE,
+            "wait_s": LAB_SCENARIO["wait_s"],
+        },
+        [],
+    ),
+    "check_world": (
+        {
+            "scene": {**PATH, "description": "Level to explore. Default: the main scene."},
+            **CHECK_SCENARIO,
+            "worlds": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 100,
+                "description": "Default: 1 for a level that never changes, 8 when it is generated.",
+            },
+            "seed_into": {
+                "type": "object",
+                "additionalProperties": False,
+                "required": ["node", "property"],
+                "properties": LAB_SUBJECT,
+                "description": "Where a generated level reads its seed. Godot's own is always set.",
+            },
+            "player": {**NODE_PATH, "description": "Default: found by its body and its script."},
+            "speed": {"type": "number", "exclusiveMinimum": 0},
+            "jump_height": {
+                "type": "number",
+                "minimum": 0,
+                "description": "In metres, or pixels in 2D. Default: read from the script.",
+            },
+            "step": {"type": "number", "exclusiveMinimum": 0, "description": "Distance of a step."},
+            "targets": {
+                **CHECK_PLACES,
+                "description": "Nodes or groups the player must reach. Default: every area.",
+            },
+            "starts": {
+                **CHECK_PLACES,
+                "description": "Other places the player starts from: after a door, a teleporter.",
+            },
+            "ignore": {**CHECK_PLACES, "description": "Nodes or groups that do not count."},
+        },
+        [],
+    ),
+    "check_interface": (
+        {
+            "scene": {**PATH, "description": "Only this scene."},
+            "scenes": {
+                "type": "array",
+                "maxItems": 40,
+                "items": PATH,
+                "description": "Default: the main scene, and the full-screen interfaces.",
+            },
+            **CHECK_SCENARIO,
+            "sizes": {
+                "type": "array",
+                "maxItems": 12,
+                "items": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": {"type": "integer", "minimum": 100, "maximum": 8192},
+                },
+                "description": "[width, height] in pixels. Default: common screens.",
+            },
+            "languages": {
+                "type": "array",
+                "items": STRING,
+                "description": "Default: those the project is translated into.",
+            },
+            "long_texts": {
+                "type": "boolean",
+                "default": True,
+                "description": "Also try texts as long as a translation may be.",
+            },
+            "window": {
+                "type": "boolean",
+                "default": False,
+                "description": (
+                    "For a game that builds no interface without a screen. Opens a window out of "
+                    "sight, which takes the keyboard from the user for a few seconds: ask first."
+                ),
+            },
+        },
+        [],
+    ),
+    "repair_model": (
+        {
+            "path": {
+                "type": "string",
+                "maxLength": 500,
+                "description": "Model of the project, or a complete path. It never changes.",
+            },
+            "triangles": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Default: the budget of the project, when it is above.",
+            },
+            "texture": {"type": "integer", "minimum": 1, "description": "Largest side."},
+            "height": {
+                "type": "number",
+                "exclusiveMinimum": 0,
+                "description": "Wanted height in metres.",
+            },
+            "pivot": {
+                "type": "boolean",
+                "description": "Put the pivot under the model. Default: when it is far.",
+            },
+            "collision": {"type": "string", "enum": ["none", "convex"], "default": "none"},
+            "repaint": {
+                "type": "boolean",
+                "default": True,
+                "description": "Paint the textures again on the lighter shape.",
+            },
+            "job": {**STRING, "description": "Keep the model of this job. Needs save_as."},
+            "save_as": {**PATH, "description": "New .glb file. Without it, nothing is written."},
+            "wait_s": LAB_SCENARIO["wait_s"],
+        },
+        [],
+    ),
 }
 
 TOOL_PROPERTIES = {
     **LAB_PROPERTIES,
+    **CHECK_PROPERTIES,
     "get_editor_errors": (MESSAGE_FILTER, []),
     "get_output_log": (MESSAGE_FILTER, []),
     "clear_output": ({}, []),
@@ -1370,6 +1612,7 @@ CATEGORY_PROPERTIES = {
         "suite": {"type": "string", "minLength": 1, "maxLength": 500},
     },
     "lab": {},
+    "checkup": {},
     "profiling": {},
     "export": {
         "preset": STRING,
@@ -1643,6 +1886,7 @@ REMOTE_BRIDGE_ANY_AFFINITY = {
     ("runtime", "wait_for_node"),
     # An experiment plays for a while. The rest of the work must go on meanwhile.
     *(("lab", name) for name in LAB_PROPERTIES),
+    *(("checkup", name) for name in CHECK_PROPERTIES),
 }
 
 
@@ -2142,8 +2386,8 @@ def generate() -> None:
                 "still be read, and `get_editor_errors` has the call stack. "
                 "`find_ui_elements` returns `position` in canvas units and `click_position` in "
                 "window pixels: pass `click_position` to the mouse tools. "
-                "`click_button_by_text` searches the whole scene for the caption a player reads: the "
-                "button's own text or its Label children, translated or not. "
+                "`click_button_by_text` searches the whole scene for the caption a player reads: "
+                "the button's own text or its Label children, translated or not. "
                 "It moves and clicks the real pointer, so a button covered by "
                 "another control is reported, not activated. "
                 "Recordings include the player's own keyboard and mouse input; gamepad events are "
@@ -2255,8 +2499,10 @@ def generate() -> None:
                 "follows from it, in order. Tell the user about consequences they did not ask "
                 "for."
                 "\n- To tune the game, call `lab_try_variants` with a `measure` and a `score`, "
-                "then apply the winner with the normal tools. A bot is not a player: present "
-                "the figures as what they are."
+                "then apply the winner with the normal tools. When you know the goal but not the "
+                "values, call `lab_tune`: it searches between two bounds, tells which settings "
+                "change nothing, and plays the answer again on other seeds. A bot is not a "
+                "player: present the figures as what they are."
                 "\n\n`not_failing` means that this scenario does not show the bug: describe it as "
                 "an `expect` rule. `always_failing` means that it is older than every "
                 "checkpoint. One experiment runs at a time; a long one answers `running`, then "
@@ -2264,6 +2510,40 @@ def generate() -> None:
                 "each burst of changes: `lab_result` without `job` also reads its verdict. "
                 "Rendering is off, so pixels, shaders and frame rates are not checked. Windows "
                 "and Linux only. See `docs/labo.md`."
+            )
+        if category == "checkup":
+            search_names += (
+                " asset doctor world doctor ui doctor animation doctor release doctor audit lint "
+                "broken references missing files mesh holes triangles decimate textures pivot foot "
+                "sliding unreachable traps contrast safe area gamepad focus translation publish "
+                "go no-go export readiness"
+            )
+            runtime_guidance = (
+                "\n\nThe checks run in hidden copies of Godot, next to the user's work. Only "
+                "`repair_model` with `save_as` writes to the project, and only a new file. Each "
+                "finding has a `problem`, a `fix`, a `severity`, and `new: true` when it was not "
+                "there before your first change of the session."
+                "\n\n- After writing code or scenes, call `check_project` with "
+                '`areas: ["code"]`. It finds what an assistant gets wrong without any error: '
+                "files, signals, methods, nodes, input actions, groups and animations that do "
+                "not exist. Fix every new error before you say that you are done."
+                "\n- After adding models, check `models` and `animations`. For a heavy or broken "
+                "model, call `repair_model`, look at both `pictures`, show them to the user, then "
+                "call it again with `job` and `save_as`. `still_wrong` is what it could not mend."
+                "\n- After building or generating a level, call `check_world`. It walks, falls and "
+                "jumps with the player's own body and answers with places and a `map`. Doors, "
+                "ladders, lifts and enemies are unknown to it: name the places behind them in "
+                "`starts`, or in `ignore`. When `player.guessed` is not empty, pass the real "
+                "`speed` or `jump_height`."
+                "\n- After touching a menu, call `check_interface`. Use `events` to reach a screen "
+                "that opens later. When `empty` is true, read `note` before you conclude."
+                '\n- Before a release, call `check_project` with `areas: ["release"]`. `no_go` '
+                "means that an error remains. `go` means that these checks found nothing: a "
+                "person still has to play the game."
+                "\n\n`info` findings are remarks: mention them, do not change the project for "
+                "them. A long check answers `running`, then `lab_result` of `godot-lab` waits for "
+                "it. Colours, shaders and frame rates are not checked. Windows and Linux only; "
+                "`repair_model` needs Blender. See `docs/checkup.md`."
             )
         if category == "testing-qa":
             search_names += " gut gdunit4 headless unit test suite junit failure assertion"

@@ -5,6 +5,7 @@ extends VBoxContainer
 # so the panel shows it in place of the activity while this tab is open.
 
 const Text = preload("res://addons/dcc_mcp_godot/studio_text.gd")
+const CheckReport = preload("res://addons/dcc_mcp_godot/check_report.gd")
 
 const GOOD := Color("6ed49a")
 const WARNING := Color("f0b35b")
@@ -70,7 +71,7 @@ func _button(key: String, icon: String, pressed: Callable) -> Button:
 
 
 func _process(_delta: float) -> void:
-	if not _lab.is_busy() or not is_visible_in_tree() or Time.get_ticks_msec() < _next_refresh_ms: return
+	if not _lab.is_busy() or not report.is_visible_in_tree() or Time.get_ticks_msec() < _next_refresh_ms: return
 	_next_refresh_ms = Time.get_ticks_msec() + 500
 	_write_report()
 
@@ -81,9 +82,13 @@ func _start(kind: String) -> void:
 		var point: Dictionary = selected_point.call()
 		if not point.is_empty(): params.checkpoint = point.id
 	var started: Dictionary = _lab.start(kind, params, true)
-	if started.has("error"):
-		report.clear()
-		_line(started.error, WARNING)
+	if started.has("error"): show_error(started.error)
+
+
+func show_error(text: String) -> void:
+	report.clear()
+	_line(text, WARNING)
+	_shown = []
 
 
 func refresh() -> void:
@@ -130,7 +135,9 @@ func _write_report() -> void:
 			_line(Text.get_text("lab_games") % job.games, QUIET)
 		"cancelled": _line(Text.get_text("lab_cancelled"), QUIET)
 		"failed": _line(Text.get_text("lab_problem") % job.result.problem, WARNING)
-		"done": _write_result(job.result)
+		"done":
+			if job.kind in _lab.Checkup.KINDS or job.result.verdict == "findings": CheckReport.write(self, job)
+			else: _write_result(job.result)
 	if job.status == "done":
 		_line("")
 		_line(Text.get_text("lab_cost") % [job.games, (job.ended_ms - job.started_ms) / 1000.0], QUIET)
@@ -261,10 +268,10 @@ func _line(text: String, color := Color.TRANSPARENT, code := false) -> void:
 	report.newline()
 
 
-func _link(file: String, line: int) -> void:
-	report.push_meta([file, line])
+func _link(file: String, line: int, node := "") -> void:
+	report.push_meta([file, line, node])
 	report.push_color(LINK)
-	report.add_text(file.trim_prefix("res://") + (":%d" % line if line > 0 else ""))
+	report.add_text(file.trim_prefix("res://") + (":%d" % line if line > 0 else "") + (" › " + node if not node.is_empty() and node != "." else ""))
 	report.pop()
 	report.pop()
 	report.newline()
@@ -274,6 +281,12 @@ func _open(meta) -> void:
 	if not meta is Array or not ResourceLoader.exists(meta[0]): return
 	if meta[0].get_extension() in ["tscn", "scn"]:
 		EditorInterface.open_scene_from_path(meta[0])
+		var root := EditorInterface.get_edited_scene_root()
+		var node: Node = root.get_node_or_null(meta[2]) if root != null and meta.size() > 2 and not str(meta[2]).is_empty() else null
+		if node == null: return
+		EditorInterface.get_selection().clear()
+		EditorInterface.get_selection().add_node(node)
+		EditorInterface.edit_node(node)
 		return
 	var resource := load(meta[0])
 	if resource is Script: EditorInterface.edit_script(resource, maxi(1, meta[1]))
