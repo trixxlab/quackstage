@@ -23,4 +23,4 @@ Use these editor-integrated tools after opening the target Godot project. Resour
 
 Use `create_fire_vfx` below a Node3D for a complete original 3D fire: subdivided cylinder, two scrolling noise textures, gradient, vertex motion, and dissolve. Tune it with `set_shader_param`; uniform names and types are validated by the host. Read [Shader VFX](references/shader-vfx.md) for the recipe, typed values, renderer limits, and validation workflow.
 
-Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. `godot-editor` has the whole rule.
+Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. Finish with `work_receipt` and give its lines to the user. `godot-editor` has the whole rule.

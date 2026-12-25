@@ -5308,6 +5308,11 @@ func _get_messages(params: Dictionary, include_output: bool) -> Dictionary:
 	}
 
 
+# Without it, silence does not mean that there was no error.
+func captures_log() -> bool:
+	return _editor_log != null
+
+
 func last_message_id() -> int:
 	return _message_sequence
 

@@ -102,6 +102,34 @@ breaks, it looks for the cause and opens the panel. If the game holds, it looks 
 code that would break it later (see [Checks](checkup.md)). The AI reads the same verdict with `lab_result`. It
 is off by default, and gives way to any other experiment.
 
+## The receipt
+
+Before it says that its work is done, the AI is told to ask for `work_receipt`. The answer has two lines: what was
+played out of sight, and what was looked at in the running game.
+
+> Played out of sight: 4 games of res://main.tscn, 20 s of play in all. Nothing broke.
+> 2 pictures of the running game, the last one at 18:48:05 in res://.dcc-mcp/game.png. The game ran for 2.7 s and
+> logged no error.
+
+A run or a picture only counts for the files it was made with. If one of them has changed since, whoever changed it, the
+line says "Not played" or "Not looked at" and names the files. A picture counts from the moment the game was started: a
+game that was already running does not show a later change. Notes (`.md`) do not count as a change.
+
+| Field | Meaning |
+| --- | --- |
+| `proof` | `played_and_pictured`, `played`, `pictured` or `none` |
+| `played` | games of `lab_play` and of the guard: how many, failures, seconds, scenes, and what they caught |
+| `pictures` | how many, the last one, how long the game ran, and the errors it logged |
+| `one_color` | the last picture is a single color: there is nothing to see in it |
+| `changed_since` | the files that changed since the last run or the last picture |
+| `checks` | the [checks](checkup.md) made on this version |
+
+A good run does not hide a bad one: both stay on the receipt until the project changes. You see it too, in the activity
+of [Director Studio](director-studio.md).
+
+Measured on a project of 5,000 files with an i5-12400F: about 1 s, without slowing the editor down. The first time, files
+that were never opened before can take longer.
+
 ## How it works
 
 Each game is a separate Godot started with `--headless --fixed-fps 60 --script`. The seed is set and the
@@ -116,7 +144,9 @@ a real 765 MB game, four games of 20 s in 10 s, and the guilty line among three 
 
 - Nothing is drawn: images, shaders and frame rates are not checked. A green result means that the game ran, not
   that it looks right. The AI is told to open a picture of the running game before it says that a visible change
-  works. This is an instruction, not a guarantee: ask it for the picture.
+  works. This is an instruction, not a guarantee: ask it for the picture, or for the receipt.
+- The receipt knows that a picture was taken, not that the AI opened it. It cannot stop the AI from saying "done"
+  either. It forgets everything when the editor closes.
 - `randomize()`, the real clock, threads and the network make a game differ from one time to the next.
 - Hidden games run the project's code. What the game does outside `user://` — a server, a file with a full
   path — it really does.

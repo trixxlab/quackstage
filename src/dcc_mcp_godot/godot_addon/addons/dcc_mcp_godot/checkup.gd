@@ -32,7 +32,7 @@ const RELEASE_SECONDS := 10
 const RELEASE_GAMES := 2
 # Said with every good result. An AI that loads the tools without reading their guide
 # would call a black screen finished: here it cannot miss it.
-const LOOK := "Nothing was drawn, so this does not say how the game looks. Before you say that a visible change works: play_scene, get_game_screenshot, then open the picture."
+const LOOK := "Nothing was drawn, so this does not say how the game looks. Before you say that a visible change works: play_scene, get_game_screenshot, then open the picture. Ask for work_receipt before you call the work done."
 
 var _lab
 

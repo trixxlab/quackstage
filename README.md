@@ -10,7 +10,7 @@
 
 **Quackstage lets an AI assistant build your Godot game with you, and gives you the means to check its work.**
 It connects Claude Code, Codex, Cursor or any other [MCP](https://modelcontextprotocol.io) client to the
-Godot 4 editor. The AI gets 244 tools. You get a panel to approve, stop, test and go back, and ready-made
+Godot 4 editor. The AI gets 245 tools. You get a panel to approve, stop, test and go back, and ready-made
 pieces that make a game feel good.
 
 It works for any kind of game, in 2D and in 3D.
@@ -30,7 +30,8 @@ moment.
 
 The Labo plays your game out of sight, much faster than real time. It goes through the older versions, finds
 the guilty lines, then checks that the game works without them. It can also compare two versions, or look for the
-settings that make a level "won 60 % of the time". [More about the Labo](docs/labo.md)
+settings that make a level "won 60 % of the time". When the AI calls its work done, a receipt says what was really
+played and looked at. [More about the Labo](docs/labo.md)
 
 ![The Labo shows the line that broke the game, coins += 3, and confirms that the project works without it](docs/images/studio/labo.png)
 
@@ -89,14 +90,14 @@ The commands are called `dcc-mcp-godot`, like the project that Quackstage comes 
 project, step 2 becomes `dcc-mcp-godot upgrade`. The [installation guide](install.md) covers updates,
 removal, installing by hand and problems.
 
-## The 244 tools
+## The 245 tools
 
 The AI loads a group only when it needs it.
 
 | Group | Tools |
 | --- | ---: |
 | Project, files, assets, resources | 26 |
-| Scenes, nodes, scripts, C#, editor | 55 |
+| Scenes, nodes, scripts, C#, editor | 56 |
 | Input and running game | 28 |
 | Animation | 16 |
 | 3D, physics, particles, navigation, audio, cameras | 43 |

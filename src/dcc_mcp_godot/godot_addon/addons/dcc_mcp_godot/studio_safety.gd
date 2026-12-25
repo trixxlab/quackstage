@@ -52,6 +52,7 @@ const READS := [
 	"tilemap_get_used_cells", "query_navigation_path", "validate_script",
 	"batch_get_properties", "monitor_properties", "clear_output", "scan_project_files",
 	"open_scene", "set_editor_selection", "list_checkpoints", "lab_result", "list_bricks",
+	"work_receipt",
 ]
 
 const GAMES := [

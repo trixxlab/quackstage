@@ -28,4 +28,4 @@ The Labo plays the game in hidden copies of Godot, several at a time and many ti
 
 `not_failing` means that this scenario does not show the bug: describe it as an `expect` rule. `always_failing` means that it is older than every checkpoint. One experiment runs at a time; a long one answers `running`, then `lab_result` waits for it. The user can switch on the guard, which plays after each burst of changes: `lab_result` without `job` also reads its verdict. Rendering is off, so pixels, shaders and frame rates are not checked. Windows and Linux only. See `docs/labo.md`.
 
-Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. `godot-editor` has the whole rule.
+Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. Finish with `work_receipt` and give its lines to the user. `godot-editor` has the whole rule.

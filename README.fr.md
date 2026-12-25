@@ -4,7 +4,7 @@
 
 **Avec Quackstage, une IA construit ton jeu Godot avec toi, et tu as de quoi vérifier son travail.** Il relie Claude
 Code, Codex, Cursor ou tout autre client [MCP](https://modelcontextprotocol.io) à l'éditeur Godot 4. L'IA y gagne
-244 outils. Toi, un panneau pour autoriser, arrêter, tester et revenir en arrière, et des morceaux de jeu prêts
+245 outils. Toi, un panneau pour autoriser, arrêter, tester et revenir en arrière, et des morceaux de jeu prêts
 à l'emploi.
 
 Il convient à tous les types de jeux, en 2D comme en 3D. Son panneau est en français quand ton éditeur l'est.
@@ -26,7 +26,8 @@ un moment précédent. [En savoir plus](docs/fr/director-studio.md)
 
 Le Labo joue à ton jeu sans l'afficher, bien plus vite qu'en vrai. Il remonte les anciennes versions, trouve les
 lignes fautives, puis vérifie que le jeu marche sans elles. Il sait aussi comparer deux versions, ou chercher les
-réglages d'un niveau « gagné 60 % du temps ». [En savoir plus](docs/fr/labo.md)
+réglages d'un niveau « gagné 60 % du temps ». Quand l'IA dit « c'est fini », un reçu indique ce qui a vraiment été
+joué et regardé. [En savoir plus](docs/fr/labo.md)
 
 ![Le Labo montre la ligne qui a cassé le jeu](docs/images/fr/labo.png)
 

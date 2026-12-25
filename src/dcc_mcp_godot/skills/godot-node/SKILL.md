@@ -23,4 +23,4 @@ Use these editor-integrated tools after opening the target Godot project. Resour
 
 Property writes convert the value to the property type, then read it back. `value` in the answer is what the node kept. A `warning` means the node changed or refused the request, and `updated: false` means nothing changed. `add_node` takes initial values under `properties` only.
 
-Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. `godot-editor` has the whole rule.
+Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. Finish with `work_receipt` and give its lines to the user. `godot-editor` has the whole rule.

@@ -102,6 +102,35 @@ cherche la cause et ouvre le panneau. S'il tient, il cherche dans le code les no
 tard (voir [Les contrôles](checkup.md)). L'IA lit le même verdict avec `lab_result`. Il est désactivé au départ, et cède la
 place à toute autre expérience.
 
+## Le reçu
+
+Avant de dire que son travail est fini, l'IA a pour consigne de demander `work_receipt`. La réponse tient en deux lignes
+(en anglais) : ce qui a été joué sans l'afficher, et ce qui a été regardé dans le jeu lancé.
+
+> Played out of sight: 4 games of res://main.tscn, 20 s of play in all. Nothing broke.
+> 2 pictures of the running game, the last one at 18:48:05 in res://.dcc-mcp/game.png. The game ran for 2.7 s and
+> logged no error.
+
+Une partie ou une image ne compte que pour les fichiers avec lesquels elle a été faite. Si l'un d'eux a changé depuis,
+par qui que ce soit, la ligne dit « Not played » (pas joué) ou « Not looked at » (pas regardé) et nomme les fichiers. Une
+image compte à partir du lancement du jeu : un jeu déjà lancé ne montre pas un changement fait ensuite. Les notes (`.md`)
+ne comptent pas comme un changement.
+
+| Champ | Sens |
+| --- | --- |
+| `proof` | `played_and_pictured` (joué et photographié), `played`, `pictured` ou `none` (rien) |
+| `played` | les parties de `lab_play` et du gardien : nombre, échecs, secondes, scènes, et ce qu'elles ont attrapé |
+| `pictures` | le nombre d'images, la dernière, la durée du jeu lancé et ses erreurs |
+| `one_color` | la dernière image n'a qu'une seule couleur : il n'y a rien à y voir |
+| `changed_since` | les fichiers changés depuis la dernière partie ou la dernière image |
+| `checks` | les [contrôles](checkup.md) faits sur cette version |
+
+Une bonne partie n'en cache pas une mauvaise : les deux restent sur le reçu jusqu'au prochain changement du projet. Tu le
+vois aussi, dans l'activité de [Director Studio](director-studio.md).
+
+Mesuré sur un projet de 5 000 fichiers avec un i5-12400F : environ 1 s, sans ralentir l'éditeur. La première fois, des
+fichiers jamais ouverts peuvent demander plus de temps.
+
 ## Comment ça marche
 
 Chaque partie est un Godot à part, lancé avec `--headless --fixed-fps 60 --script`. La graine est fixée, et l'autre
@@ -116,7 +145,9 @@ et 13 parties.
 
 - Rien n'est dessiné : les images, les shaders et la fluidité ne sont pas contrôlés. Un résultat vert veut dire que le
   jeu a tourné, pas qu'il est beau à voir. L'IA a pour consigne d'ouvrir une image du jeu lancé avant de dire qu'un
-  changement visible marche. C'est une consigne, pas une garantie : demande-lui l'image.
+  changement visible marche. C'est une consigne, pas une garantie : demande-lui l'image, ou le reçu.
+- Le reçu sait qu'une image a été prise, pas que l'IA l'a ouverte. Il ne peut pas non plus empêcher l'IA de dire « c'est
+  fini ». Il oublie tout quand l'éditeur se ferme.
 - `randomize()`, la vraie horloge, les fils d'exécution et le réseau rendent une partie différente d'une fois à l'autre.
 - Les parties cachées lancent le code du projet. Ce que le jeu fait hors de `user://` (un serveur, un fichier au chemin
   complet), il le fait vraiment.

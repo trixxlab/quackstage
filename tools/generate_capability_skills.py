@@ -68,7 +68,12 @@ physics queries or direct script calls from real-input and rendered playtests.
     + COLLISION_REFERENCE_ROUTE,
 }
 
-# Public capability vocabulary. Implementations are original and live in this package.
+PREVIEW_LIMITS = (
+    " Both are diagnostics, not proof. Needs a windowed host: --headless is refused, not "
+    "blanked, and a mismatched rendering_method is an error. See docs/scene-preview.md for "
+    "platform support."
+)
+
 # An agent that only reads its own code can call a black screen finished. The editor
 # skill holds the whole rule; every skill that changes what the player sees repeats it
 # in short, because an agent loads only the skills it needs.
@@ -86,6 +91,9 @@ running game:
    user asked. For a movement, use `capture_frames` (`godot-runtime`) and open the frames.
 4. Read `get_editor_errors`. Fix what is wrong, and look again.
 5. `stop_scene`, if you started the game.
+6. `work_receipt`, once nothing will change any more. It says what was played and looked at
+   for the files as they are now: a run or a picture from before the last change does not
+   count. Give its lines to the user with your report, the bad ones too.
 
 Once for each piece of work is enough, not after every call. A picture of the editor or a
 scene preview is not the running game, and a picture you did not open proves nothing. If you
@@ -96,7 +104,8 @@ what you only read in the code.
 LOOK_REMINDER = (
     "\n\nBefore you say that a change the player can see works, look at it in the running "
     "game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, "
-    "say so. `godot-editor` has the whole rule."
+    "say so. Finish with `work_receipt` and give its lines to the user. `godot-editor` has the "
+    "whole rule."
 )
 LOOK_CATEGORIES = {
     "scene-management",
@@ -121,6 +130,7 @@ LOOK_CATEGORIES = {
     "checkup",
     "bricks",
 }
+# Public capability vocabulary. Implementations are original and live in this package.
 CATEGORIES = {
     "project-management": [
         ("get_project_info", "Return project metadata, version, viewport, and autoloads."),
@@ -218,13 +228,16 @@ CATEGORIES = {
         (
             "render_scene_preview",
             "Render a scene offscreen to a PNG, reporting rendering method and unique-color "
-            "count. Both are diagnostics, not proof. Needs a windowed host: --headless is "
-            "refused, not blanked, and a mismatched rendering_method is an error. "
-            "See docs/scene-preview.md for platform support.",
+            "count." + PREVIEW_LIMITS,
         ),
         (
             "get_game_screenshot",
             "Save a PNG of the running game. Open it before you call a change done.",
+        ),
+        (
+            "work_receipt",
+            "Say what was played and looked at since the project last changed. Ask for it "
+            "before you call your work done, and show it to the user.",
         ),
         (
             "execute_editor_script",
@@ -630,6 +643,7 @@ DESTRUCTIVE = {
 # read-only operation. Publish them as read-only in the manifest too.
 READ_ONLY_EXACT = {
     "lab_result",
+    "work_receipt",
     "csg_get_info",
     "gridmap_get_cell",
     "gridmap_get_used_cells",
@@ -1291,6 +1305,7 @@ TOOL_PROPERTIES = {
     "get_editor_errors": (MESSAGE_FILTER, []),
     "get_output_log": (MESSAGE_FILTER, []),
     "clear_output": ({}, []),
+    "work_receipt": ({}, []),
     "add_node": (
         {
             "type": {**STRING, "default": "Node2D"},
@@ -2549,7 +2564,7 @@ def _tool_yaml(category: str, name: str, description: str) -> str:
     # makes the whole tools.yaml unparseable, which takes every tool in the
     # skill down at load time. json.dumps emits a YAML double-quoted scalar, so
     # a colon-heavy description cannot produce a broken manifest.
-    # Said only where it differs: the same sentence 244 times is paid by every reader.
+    # Said only where it differs: the same sentence 245 times is paid by every reader.
     validation = ""
     if name in {"start_export_job", "get_export_job", "cancel_export_job"}:
         validation = "Parameters are validated by the adapter export-job contract."
@@ -2588,7 +2603,8 @@ def generate() -> None:
         # Explicit bytes preserve LF on Windows and support Python 3.9, where
         # Path.write_text does not yet accept a newline argument.
         (scripts_dir / "dispatch.py").write_bytes(SCRIPT.encode("utf-8"))
-        descriptions = " ".join(description for _, description in tools)
+        # The catalog cuts long descriptions. These limits stay with the tool and the guide.
+        descriptions = " ".join(text.replace(PREVIEW_LIMITS, "") for _, text in tools)
         search_names = " ".join(name for name, _ in tools if name != "execute_game_script")
         version = "0.1.0"
         reference_metadata = ""

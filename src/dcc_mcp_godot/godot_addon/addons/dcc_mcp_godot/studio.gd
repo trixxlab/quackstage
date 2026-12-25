@@ -19,6 +19,7 @@ const Text = preload("res://addons/dcc_mcp_godot/studio_text.gd")
 const Checkpoints = preload("res://addons/dcc_mcp_godot/studio_checkpoints.gd")
 const Lab = preload("res://addons/dcc_mcp_godot/lab.gd")
 const Bricks = preload("res://addons/dcc_mcp_godot/bricks.gd")
+const Receipt = preload("res://addons/dcc_mcp_godot/work_receipt.gd")
 
 const MODES := ["free", "careful", "strict"]
 const MODE_ENV := "DCC_MCP_GODOT_STUDIO_MODE"
@@ -50,6 +51,7 @@ var waiting: Array[Dictionary] = []
 var checkpoints: Checkpoints
 var lab: Lab
 var bricks: Bricks
+var receipt: Receipt
 
 var _plugin
 var _queue: Array[Dictionary] = []
@@ -71,6 +73,7 @@ func _init(plugin, unattended: bool, checkpoint_root := Checkpoints.ROOT) -> voi
 	checkpoints.finished.connect(_on_checkpoint_finished)
 	lab = Lab.new(plugin, checkpoints)
 	bricks = Bricks.new(plugin)
+	receipt = Receipt.new(plugin, lab, checkpoints)
 	lab.broken.connect(func() -> void: attention_needed.emit())
 	var settings := EditorInterface.get_editor_settings()
 	# Nobody can click in an unattended editor: a question would only time out.
@@ -88,6 +91,7 @@ func _init(plugin, unattended: bool, checkpoint_root := Checkpoints.ROOT) -> voi
 func shutdown() -> void:
 	lab.shutdown()
 	bricks.shutdown()
+	receipt.shutdown()
 	checkpoints.shutdown()
 
 
@@ -285,6 +289,7 @@ func answered(response: Dictionary) -> void:
 		entry.answer = _readable(result)
 		if entry.name == "rename_node": entry.after = str(result.get("name", ""))
 		elif entry.name == "set_game_node_property": entry.after = _short(result.get("value"))
+		elif entry.name == Receipt.TOOL: entry.after = Receipt.summary(result)
 		else: entry.after = _state_of(entry.name, params)
 	if entry.before == entry.after: entry.before = ""
 	if entry.status == "ok" and entry.level in [Safety.WRITE, Safety.RISKY]:
@@ -335,6 +340,7 @@ func connection_lost() -> void:
 	for entry in waiting + _queue + _running.values():
 		if entry.status != "expired": _close(entry, "lost")
 	lab.forget_waits()
+	receipt.forget_requests()
 	waiting = waiting.filter(func(entry): return entry.status == "expired")
 	_queue.clear()
 	_running.clear()
@@ -345,6 +351,7 @@ func process() -> void:
 	checkpoints.process()
 	lab.process()
 	bricks.process()
+	receipt.process()
 	var now := Time.get_ticks_msec()
 	for entry in waiting.duplicate():
 		if entry.status == "waiting" and now > int(entry.deadline_ms):

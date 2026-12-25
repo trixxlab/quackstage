@@ -25,7 +25,7 @@ Quatre règles valent partout :
 2. **Rien d'enfermé.** Le résultat est fait de scènes et de scripts Godot ordinaires. Il marche même si l'on
    retire l'extension.
 3. **Réutiliser avant de réécrire.** Quand une bonne extension libre existe, on la branche. On écrit ce qui manque.
-4. **Peu d'outils, mais puissants.** Le dépôt en a déjà 244. Une brique en ajoute 2 à 4, chargés seulement quand
+4. **Peu d'outils, mais puissants.** Le dépôt en a déjà 245. Une brique en ajoute 2 à 4, chargés seulement quand
    on en a besoin, sinon l'IA s'y perd.
 
 Une brique est **finie** quand elle a : son outil, son bouton, son contrôle automatique, sa page avec image, son

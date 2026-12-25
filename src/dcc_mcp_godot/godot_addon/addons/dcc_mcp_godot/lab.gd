@@ -52,6 +52,7 @@ const SETTINGS_FILE := "res://project.godot"
 const IMPORT_MS := 180000
 const QUIET_FRAMES := 3
 const MAX_TOUCHED := 20
+const KEPT_PLAYS := 20
 
 # The running experiment, or the last one.
 var job := {}
@@ -62,6 +63,10 @@ var session_point := ""
 var guard := {"status": ""}
 # What was asked when the game last failed, to look for the cause of that.
 var failing_params := {}
+# The games and the last checks that went to their end, with the files they were
+# made with. The receipt compares those files with the ones of today.
+var plays: Array[Dictionary] = []
+var checks := {}
 
 var _plugin
 var _checkpoints: Checkpoints
@@ -217,9 +222,19 @@ func _work(current: Dictionary) -> void:
 	current.result = result
 	current.status = "failed" if result.has("problem") else "done"
 	current.ended_ms = Time.get_ticks_msec()
+	_keep_proof(current)
 	if current.kind in ["play", "guard"] and result.has("verdict"): failing_params = {} if result.verdict in ["passed", "findings"] else current.params
 	changed.emit()
 	if current.kind == "guard" and guard.status == "failed": broken.emit()
+
+
+func _keep_proof(current: Dictionary) -> void:
+	if current.has("played"):
+		plays.append(current.played.merged({"files": current.disk}))
+		if plays.size() > KEPT_PLAYS: plays.pop_front()
+	if current.status == "done" and current.result.has("warnings"):
+		var check: String = "code" if current.kind == "guard" else (", ".join(current.scenario.areas) if current.kind == "project" else current.kind)
+		checks[check] = {"check": check, "errors": current.result.errors, "warnings": current.result.warnings, "files": current.disk}
 
 
 # The hidden games read the files on disk: were they still the same at the end?
@@ -272,6 +287,13 @@ func _play_scenario(current: Dictionary) -> Dictionary:
 	var plays := _plays(scenario, version)
 	var results := await _games(current, plays)
 	var value := _summary(scenario, plays, results)
+	if value.has("verdict") and current.status == "running":
+		current.played = {"scene": scenario.scene, "games": value.of, "passed": value.passed, "seconds": value.seconds_played, "failures": value.get("failures", [])}
+		var notes := []
+		if value.has("note"): notes.append(value.note)
+		if scenario.allow_errors: notes.append("Script errors were ignored.")
+		if not scenario.set.is_empty(): notes.append("Some properties were changed for the test.")
+		if not notes.is_empty(): current.played.note = " ".join(notes)
 	if value.get("verdict") == "passed": value.look = Checkup.LOOK
 	var first := results.find_custom(_failed)
 	if first >= 0 and scenario.shrink and not plays[first].events.is_empty():

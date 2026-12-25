@@ -23,4 +23,4 @@ metadata:
 
 Scene mutations use Godot's `EditorUndoRedoManager`. Inspect the scene before choosing node paths.
 
-Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. `godot-editor` has the whole rule.
+Before you say that a change the player can see works, look at it in the running game: `play_scene`, `get_game_screenshot`, then open the picture. If you could not look, say so. Finish with `work_receipt` and give its lines to the user. `godot-editor` has the whole rule.

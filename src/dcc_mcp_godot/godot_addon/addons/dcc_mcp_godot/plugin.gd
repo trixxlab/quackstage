@@ -69,12 +69,14 @@ class RuntimeDebugger extends EditorDebuggerPlugin:
 			owner._handle_runtime_response(data[0])
 			return true
 		if message == "dcc_mcp_godot:log" and data.size() == 2 and data[0] is Array:
+			if owner._studio != null: owner._studio.receipt.game_logged(session_id, data[0])
 			owner._handle_runtime_log(data[0], int(data[1]))
 			return true
 		return false
 
 	func _setup_session(session_id: int) -> void:
 		var session := get_session(session_id)
+		session.started.connect(owner._on_game_started.bind(session_id))
 		session.breaked.connect(owner._on_game_halted.bind(session_id))
 		session.continued.connect(owner._on_game_continued.bind(session_id))
 		session.stopped.connect(owner._on_game_closed.bind(session_id))
@@ -689,6 +691,10 @@ func _dispatch(message: Dictionary, last_message: int) -> bool:
 		# These answer by themselves, once the hidden games have been played.
 		_studio.lab.request(request_id, name, message.get("params", {}) as Dictionary)
 		return true
+	if name == Studio.Receipt.TOOL:
+		# The answer comes when the files have been compared.
+		_studio.receipt.request(request_id)
+		return true
 	if Studio.Bricks.handles(name):
 		# Sounds are made in threads: the answer comes when the files are written.
 		_studio.bricks.request(request_id, name, message.get("params", {}) as Dictionary)
@@ -756,6 +762,7 @@ func _handle_runtime_response(payload) -> void:
 	if payload.has("error"):
 		_send_json({"type": "response", "id": payload.id, "error": {"code": -32002, "message": str(payload.error)}})
 	else:
+		if request.action in Studio.Receipt.PICTURE_ACTIONS and _studio != null: _studio.receipt.picture_taken(request.session_id, payload.get("result", {}))
 		_send_json({"type": "response", "id": payload.id, "result": payload.get("result", {})})
 
 
@@ -764,6 +771,10 @@ func _handle_runtime_log(entries: Array, dropped: int) -> void:
 	for session_id in _halted_sessions.keys():
 		if _halted_sessions[session_id].reason.is_empty():
 			_report_halt(session_id)
+
+
+func _on_game_started(session_id: int) -> void:
+	if _studio != null: _studio.receipt.game_started(session_id)
 
 
 # A script error stops the game before it can answer. Fetch what it logged, then
@@ -791,6 +802,7 @@ func _on_game_continued(session_id: int) -> void:
 
 
 func _on_game_closed(session_id: int) -> void:
+	if _studio != null: _studio.receipt.game_ended(session_id)
 	_ready_sessions.erase(session_id)
 	_halted_sessions.erase(session_id)
 	_fail_runtime_requests(session_id, "The game closed before it answered. get_editor_errors may say why.")

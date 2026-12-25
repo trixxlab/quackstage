@@ -182,6 +182,7 @@ def test_game_tools_match_the_running_game(tmp_path: Path) -> None:
         ("screens", 13),
         ("tune", 10),
         ("bricks", 110),
+        ("receipt", 32),
     ],
 )
 def test_editor_tools_match_the_project(tmp_path: Path, suite: str, minimum: int) -> None:

@@ -28,7 +28,7 @@ func _enter_tree() -> void:
 	match OS.get_environment("DCC_RELIABILITY_SUITE"):
 		"editor": _run_editor.call_deferred()
 		"play": _run_play.call_deferred()
-		"studio", "lab", "check", "world", "screens", "tune", "bricks":
+		"studio", "lab", "check", "world", "screens", "tune", "bricks", "receipt":
 			_studio_checks = load("res://addons/reliability/%s_checks.gd" % OS.get_environment("DCC_RELIABILITY_SUITE")).new()
 			_studio_checks.run.call_deferred(self)
 

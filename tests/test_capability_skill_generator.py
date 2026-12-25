@@ -97,6 +97,7 @@ def test_an_agent_is_told_to_look_at_the_running_game() -> None:
         "get_editor_errors",
         "stop_scene",
         "lab_play",
+        "work_receipt",
     }
 
 

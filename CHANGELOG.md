@@ -1,5 +1,13 @@
 # Changelog
 
+## Next version
+
+### New
+
+- **The receipt** (`work_receipt`): before it calls its work done, the AI is told to ask what was really played and
+  looked at. A hidden run or a picture only counts if no file has changed since, and a picture of a single color is
+  reported. Director Studio shows the same summary.
+
 ## 1.0.1 (2026-12-25)
 
 An AI could call a black screen finished, because the tests out of sight draw nothing. To update an installed

@@ -1553,7 +1553,7 @@ func _screenshot(params: Dictionary) -> Dictionary:
 	if write_error != OK:
 		DirAccess.remove_absolute(ProjectSettings.globalize_path(staging_path))
 		return _error("Unable to stage game screenshot pixels: %s" % error_string(write_error))
-	return {
+	var result := {
 		"path": path,
 		"width": image.get_width(),
 		"height": image.get_height(),
@@ -1564,6 +1564,13 @@ func _screenshot(params: Dictionary) -> Dictionary:
 			"byte_length": pixels.size(),
 		},
 	}
+	if _is_one_color(pixels, 4 if format_name == "rgba8" else 3): result.one_color = true
+	return result
+
+
+# A screen that shows nothing. Moved by one pixel, it is still the same.
+static func _is_one_color(pixels: PackedByteArray, pixel_bytes: int) -> bool:
+	return pixels.slice(0, pixel_bytes) == pixels.slice(-pixel_bytes) and pixels.slice(pixel_bytes) == pixels.slice(0, -pixel_bytes)
 
 
 func _begin_capture_frames(request: Dictionary) -> Dictionary:
@@ -1638,7 +1645,7 @@ func _advance_capture_frames() -> void:
 		"captured_at_usec": now_usec,
 		"interval_ms": interval_ms,
 		"host_elapsed_ms": host_elapsed_ms,
-	})
+	}.merged({"one_color": true} if captured.get("one_color", false) else {}))
 	_pending_capture_frames.next_index = int(_pending_capture_frames.next_index) + 1
 	_pending_capture_frames.last_capture_usec = now_usec
 	_pending_capture_frames.budget_exceeded = (

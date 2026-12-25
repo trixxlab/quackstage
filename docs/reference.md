@@ -109,12 +109,12 @@ The original `godot-project`, `godot-scene`, and `godot-roguelike` skills remain
 
 ## Capability skills
 
-The adapter groups 244 fine-grained tools into 40 independently loadable domains:
+The adapter groups 245 fine-grained tools into 40 independently loadable domains:
 
 | Domains | Tools |
 | --- | ---: |
 | Project, project management, files, assets, resource | 26 |
-| Scene, scene management, node, script, C#, editor | 55 |
+| Scene, scene management, node, script, C#, editor | 56 |
 | Input and runtime | 28 |
 | Animation, presets and AnimationTree | 16 |
 | 3D scene, CSG, GridMap, physics, particles, navigation, audio, cameras | 43 |
