@@ -1315,7 +1315,17 @@ TOOL_PROPERTIES = {
         {
             "path": {"type": "string", "description": "Project script, res://...gd"},
             "line": {"type": "integer", "minimum": 1},
-            "step_over": {"type": "boolean"},
+            "step_over": {
+                "type": "boolean",
+                "description": "One next step. Omit when using steps.",
+            },
+            "steps": {
+                "type": "array",
+                "description": "Omit step_over. Shares locals after every step.",
+                "minItems": 1,
+                "maxItems": 5,
+                "items": {"type": "string", "enum": ["next", "stepIn", "stepOut"]},
+            },
             "replace_breakpoints": {"type": "boolean", "const": True},
         },
         ["path", "line", "replace_breakpoints"],

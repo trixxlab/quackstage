@@ -72,7 +72,8 @@ def test_incremental(tmp_path):
 def test_trace(tmp_path):
     session = dap.Session(Mock())
     path = tmp_path / "a.gd"
-    session.stack = Mock(return_value=[{"line": 2, "source": {"path": str(path)}}])
+    frame = {"line": 2, "source": {"path": str(path)}}
+    session.stack = Mock(side_effect=[[frame], [frame, frame], [frame]])
     session.snapshot = Mock(side_effect=[{}, {"n": 1}, {"n": 2}])
     session.request = Mock(
         side_effect=[
@@ -94,5 +95,6 @@ def test_trace(tmp_path):
 
     session.wait = stop
     result = session.inspect(path, 2, 1, ["stepIn", "stepOut"])
+    assert [c.args[0] for c in session.request.call_args_list][4:6] == ["stepIn", "next"]
     assert result["steps"] == [{"n": 1}, {"n": 2}]
     assert result["after_step"] == {"n": 2}

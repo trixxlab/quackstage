@@ -97,6 +97,13 @@ def test_late_locals(monkeypatch):
         {"port": 1234},
         {"replace_breakpoints": False},
         {"step_over": 1},
+        {"step_over": True, "steps": ["next"]},
+        {"steps": None},
+        {"steps": []},
+        {"steps": "next"},
+        {"steps": ["next"] * 6},
+        {"steps": ["continue"]},
+        {"steps": ["next", {}]},
         {"path": "res://.godot/x.gd"},
     ],
 )
@@ -125,3 +132,41 @@ def test_debug_host_refusal_prevents_connection(monkeypatch):
     )
     assert result["error"] == "refused_by_user"
     connect.assert_not_called()
+
+
+@pytest.mark.parametrize(
+    ("depth", "reason", "error", "expected_steps", "resume"),
+    [
+        (1, "step", "outermost", 0, True),
+        (2, "step", "exceeded", 2, True),
+        (2, "breakpoint", "Unexpected stop", 1, False),
+    ],
+)
+def test_step_out_boundaries(monkeypatch, tmp_path, depth, reason, error, expected_steps, resume):
+    monkeypatch.setattr(dap, "MAX_STEP_OUT_LINES", 2)
+    session = dap.Session(Mock())
+    path = tmp_path / "main.gd"
+    frame = {"line": 4, "source": {"path": str(path)}}
+    session.stack = Mock(return_value=[frame] * depth)
+    session.snapshot = Mock(return_value={})
+    session.request = Mock(
+        side_effect=lambda command, **args: (
+            {"breakpoints": [{"verified": True, "line": 4}]}
+            if args.get("breakpoints")
+            else {"breakpoints": []}
+        )
+    )
+    reasons = iter(["breakpoint", reason, reason])
+
+    def wait(seconds):
+        session.stopped = {"reason": next(reasons), "threadId": 1}
+        return 1
+
+    session.wait = wait
+    with pytest.raises(dap.DebugError, match=error):
+        session.inspect(path, 4, 1, ["stepOut"])
+    calls = session.request.call_args_list
+    assert calls.count(call("next", threadId=1)) == expected_steps
+    assert not any(c.args[0] == "stepOut" for c in calls)
+    assert (call("continue", threadId=1) in calls) is resume
+    assert any(c.kwargs.get("breakpoints") == [] for c in calls)

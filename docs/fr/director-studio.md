@@ -136,3 +136,11 @@ Une seule tâche active par ressource. La ressource par défaut est project. Uti
 copies de travail distinctes pour les modifications parallèles. Cette file ne lance aucun
 agent, ne tue aucun processus et ne verrouille pas le GPU lui-même. Les acteurs locaux
 ont les mêmes droits ; la revue est une convention de travail. Supprimer .godot efface la file.
+
+### Suivre un appel de fonction
+
+Dans `debug_snapshot`, remplace `step_over` par `"steps":["next","stepIn","stepOut"]`
+pour suivre un appel. Tu peux demander jusqu’à cinq actions. L’agent reçoit les variables
+locales à chaque arrêt. Pour sortir de la fonction, l’outil avance de 20 lignes au maximum
+jusqu’à ce que la pile raccourcisse. Utilise un éditeur de test dédié et vérifie le
+débogueur si la séquence s’interrompt de façon inattendue.

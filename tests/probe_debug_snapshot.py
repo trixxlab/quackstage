@@ -38,7 +38,8 @@ def run(godot):
         )
         (root / "main.gd").write_text(
             "extends Node\nfunc _process(_delta):\n    var score = 7\n    score += 1\n"
-            "    if score != 8:\n        get_tree().quit()\n"
+            "    score = twice(score)\n    if score != 16:\n        get_tree().quit()\n"
+            "\nfunc twice(value):\n    var product = value * 2\n    return product\n"
         )
         dap, debug, ws = port(), port(), port()
         os.environ.update(
@@ -89,6 +90,25 @@ def run(godot):
             assert context["locals"]["score"] == "7"
             assert context["after_step"]["locals"]["score"] == "8"
             print("DEBUG_SNAPSHOT_OK")
+            trace = _tool_context(
+                _call_tool(
+                    url,
+                    name,
+                    dict(
+                        path="res://main.gd",
+                        line=4,
+                        steps=["next", "stepIn", "stepOut"],
+                        replace_breakpoints=True,
+                    ),
+                )
+            )
+            assert trace["locals"]["score"] == "7", trace
+            first, inner, outer = trace["steps"]
+            assert first["locals"]["score"] == "8", trace
+            assert inner["locals"]["value"] == "8", trace
+            assert outer["locals"]["score"] == "16", trace
+            assert trace["after_step"] == outer
+            print("DEBUG_TRACE_OK")
             receipt = _resolve_tool_name(url, "work_receipt")
             initial = _tool_context(_call_tool(url, receipt))
             assert not initial["visual_gate"]["passed"]

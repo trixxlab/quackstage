@@ -10,6 +10,9 @@ import time
 from pathlib import Path
 
 _inspection = threading.Lock()
+STEP_COMMANDS = ("next", "stepIn", "stepOut")
+MAX_MCP_STEPS = 5
+MAX_STEP_OUT_LINES = 20
 
 
 class DebugError(Exception):
@@ -123,7 +126,8 @@ class Session:
                 break
         return {"stack": frames, "locals": local}
 
-    def inspect(self, path, line, timeout, step):
+    def inspect(self, path, line, timeout, step, *, budget=None):
+        deadline = time.monotonic() + budget if budget else None
         self.request("initialize", adapterID="godot", linesStartAt1=True, pathFormat="path")
         self.request("attach")
         source = dict(name=path.name, path=str(path), checksums=[])
@@ -146,19 +150,33 @@ class Session:
             snap = self.snapshot(frames)
             trace = []
             for command in ["next"] if step is True else step or []:
-                if command not in ("next", "stepIn", "stepOut"):
+                if command not in STEP_COMMANDS:
                     raise DebugError("Unsupported step")
-                self.stopped = None
-                self.request(command, threadId=hit)
-                thread = None
-                next_hit = self.wait(timeout)
-                if self.stopped["reason"] != "step" or next_hit != hit:
-                    raise DebugError("Unexpected stop after step, check the editor")
-                thread = next_hit
-                trace.append(self.snapshot(self.stack(thread)))
+                # Godot 4.8 accepts stepIn and next but can leave stepOut unanswered.
+                # Walk to a strictly shallower stack, within one bounded request.
+                depth = len(frames)
+                returning = command == "stepOut"
+                if returning and depth < 2:
+                    raise DebugError("Cannot step out of the outermost frame")
+                for _ in range(MAX_STEP_OUT_LINES if returning else 1):
+                    if deadline is not None and time.monotonic() >= deadline:
+                        raise DebugError("Debug trace budget exhausted")
+                    self.stopped = None
+                    self.request("next" if returning else command, threadId=hit)
+                    thread = None
+                    next_hit = self.wait(timeout)
+                    if self.stopped["reason"] != "step" or next_hit != hit:
+                        raise DebugError("Unexpected stop after step, check the editor")
+                    thread = next_hit
+                    frames = self.stack(thread)
+                    if not returning or len(frames) < depth:
+                        break
+                else:
+                    raise DebugError(f"stepOut exceeded {MAX_STEP_OUT_LINES} lines")
+                trace.append(self.snapshot(frames))
             if trace:
                 snap["after_step"] = trace[-1]
-                if len(trace) > 1:
+                if isinstance(step, list):
                     snap["steps"] = trace
             return snap
         finally:
@@ -174,12 +192,22 @@ class Session:
 def validate_snapshot(params):
     path = params.get("path")
     line = params.get("line")
-    if set(params) - {"path", "line", "step_over", "replace_breakpoints"}:
+    if set(params) - {"path", "line", "step_over", "steps", "replace_breakpoints"}:
         raise DebugError("Unknown debug options")
     if params.get("replace_breakpoints") is not True:
         raise DebugError("Explicit breakpoint replacement consent required")
     if type(line) is not int or line < 1 or type(params.get("step_over", False)) is not bool:
         raise DebugError("Invalid line or step_over")
+    if "steps" in params:
+        steps = params["steps"]
+        if "step_over" in params:
+            raise DebugError("Choose either steps or step_over")
+        if (
+            not isinstance(steps, list)
+            or not 1 <= len(steps) <= MAX_MCP_STEPS
+            or any(step not in STEP_COMMANDS for step in steps)
+        ):
+            raise DebugError(f"Expected 1-{MAX_MCP_STEPS} steps: next, stepIn, stepOut")
     if (
         not isinstance(path, str)
         or not path.startswith("res://")
@@ -207,7 +235,8 @@ def inspect_project(params, context):
         raise DebugError("A debug snapshot is already running")
     try:
         with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
-            return Session(sock).inspect(file, params["line"], 10, params.get("step_over", False))
+            steps = params.get("steps", params.get("step_over", False))
+            return Session(sock).inspect(file, params["line"], 10, steps, budget=30)
     finally:
         _inspection.release()
 
@@ -220,7 +249,7 @@ def main(argv=None):
     parser.add_argument("--timeout", type=int, default=20)
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--step-over", action="store_true")
-    mode.add_argument("--steps", nargs="+", choices=["next", "stepIn", "stepOut"])
+    mode.add_argument("--steps", nargs="+", choices=STEP_COMMANDS)
     parser.add_argument(
         "--replace-breakpoints",
         action="store_true",

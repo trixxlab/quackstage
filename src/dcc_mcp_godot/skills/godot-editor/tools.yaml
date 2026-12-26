@@ -61,7 +61,7 @@ tools:
     source_file: scripts/dispatch.py
   - name: debug_snapshot
     description: "Replace breakpoints in one GDScript and inspect a live stop. Requires operator opt-in and clears the script's breakpoints. Locals are shared with the agent."
-    input_schema: {"type":"object","properties":{"path":{"type":"string","description":"Project script, res://...gd"},"line":{"type":"integer","minimum":1},"step_over":{"type":"boolean"},"replace_breakpoints":{"type":"boolean","const":true}},"additionalProperties":false,"required":["path","line","replace_breakpoints"]}
+    input_schema: {"type":"object","properties":{"path":{"type":"string","description":"Project script, res://...gd"},"line":{"type":"integer","minimum":1},"step_over":{"type":"boolean","description":"One next step. Omit when using steps."},"steps":{"type":"array","description":"Omit step_over. Shares locals after every step.","minItems":1,"maxItems":5,"items":{"type":"string","enum":["next","stepIn","stepOut"]}},"replace_breakpoints":{"type":"boolean","const":true}},"additionalProperties":false,"required":["path","line","replace_breakpoints"]}
     output_schema: {type: object}
     read_only: false
     destructive: true

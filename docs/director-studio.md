@@ -137,3 +137,10 @@ Submit the actual results after completing the task:
 ```powershell
 dcc-mcp-godot tasks --project . submit $job.id --token $job.lease --note "Result and evidence"
 ```
+
+### Debug a function call
+
+In `debug_snapshot`, use `"steps":["next","stepIn","stepOut"]` instead of `step_over`
+to follow a call. You can request up to five actions. The tool shares locals at each stop.
+Stepping out advances up to 20 lines until the stack gets shorter. Use a disposable editor
+and check the debugger if the trace stops unexpectedly.

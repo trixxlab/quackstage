@@ -312,3 +312,13 @@ Director Studio displays the authorization request as risky. Approval covers acc
 and breakpoint replacement. In free mode the owner opts in through the environment alone.
 The activity entry records authorization, while the tool result contains the actual snapshot.
 Stop blocks new requests. An already authorized DAP operation can still finish.
+
+For several stops in one approved MCP call, omit `step_over` and use, for example,
+`"steps":["next","stepIn","stepOut"]`. Choose a starting line just before a function call.
+The top-level snapshot describes the original stop. Each entry in `steps` contains the stack
+and top-frame locals after that action. `after_step` repeats the last entry for compatibility.
+MCP accepts 1–5 actions and stops starting new steps after a 30-second budget. The CLI
+accepts up to 20 actions via `--steps`. On Godot 4.8 a direct DAP stepOut request timed out
+during testing, so both clients use up to 20 next operations until the call stack shrinks.
+This executes game code. A stop in another thread or on an unrelated breakpoint interrupts
+the trace for manual inspection. An outermost return or an exhausted line budget is an error.
