@@ -322,3 +322,23 @@ accepts up to 20 actions via `--steps`. On Godot 4.8 a direct DAP stepOut reques
 during testing, so both clients use up to 20 next operations until the call stack shrinks.
 This executes game code. A stop in another thread or on an unrelated breakpoint interrupts
 the trace for manual inspection. An outermost return or an exhausted line budget is an error.
+
+### Repeatable scene measurements
+
+Use `dcc-mcp-godot benchmark --project . --scene res://main.tscn --out measurements --repeat 3`
+on an imported, deterministic scene with a fixed camera. Each of 2–10 fresh launches saves
+its own samples, log, frame and report in run-01, run-02, etc. With one launch (default)
+the original output layout is preserved. Specify a new output directory on every invocation.
+
+The first frame captured after measurement becomes the reference for the remaining runs.
+With `--baseline ref.png` every run uses that image. `--max-diff` limits the mean absolute
+RGB difference normalized to [0,1] (default 0.01). Use `--max-p95-ms` and `--min-fps` to
+limit per-run frame time and rate. `--max-spread-pct` limits 100 × (highest FPS − lowest
+FPS) / median FPS across the launches. Spread and p95 gates are opt-in. The summary rejects
+a change of renderer, adapter, engine version or resolution. Exit codes are 0 for passing all
+requested checks, 1 for a missed threshold and 2 for an invalid measurement.
+
+From a checkout with the dependencies installed, run the bundled 960 × 540 sample in a
+temporary Godot project with `python tools/probe_render_stability.py --godot godot --out sample`.
+Use a graphical session. The renderer defaults to gl_compatibility, with forward_plus and
+mobile selectable using `--renderer`. Check the adapter in each report before comparing PCs.

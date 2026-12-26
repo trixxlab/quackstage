@@ -106,6 +106,31 @@ est notée null. Les percentiles sont en ms. La différence moyenne RVB normalis
 compare la dernière image à la référence. Codes de sortie 0 conforme, 1 seuil dépassé,
 2 mesure invalide. Les images uniformes sont rejetées. Voir godot.log pour les erreurs.
 
+### Répéter une mesure
+
+Depuis les sources, avec les dépendances installées, mesure la scène 3D fournie dans
+un projet temporaire (960 × 540). Le dossier de sortie doit être neuf. Indique le chemin
+réel de ton exécutable Godot.
+
+```powershell
+.\.venv\Scripts\python.exe tools/probe_render_stability.py --godot C:/Godot/Godot.exe --out C:/QS/mesure-01 --renderer forward_plus
+```
+
+Dans ton propre projet, tu peux aussi fixer les seuils de ton choix.
+
+```powershell
+& $q benchmark --project . --scene res://main.tscn --out C:/QS/serie-01 --repeat 3 --max-p95-ms 25 --max-spread-pct 15 --max-diff 0.01
+```
+
+Avec 2 à 10 lancements, chaque sous-dossier `run-01`, `run-02`… contient ses mesures,
+son image et son journal. Par défaut, la première capture sert de référence aux suivantes.
+Avec `--baseline`, toutes les captures sont comparées à la référence externe. Le rapport
+global indique la médiane des FPS, le pire p95 et l’écart en pourcentage
+(100 × (maximum − minimum) / médiane des FPS). Les seuils de p95 et d’écart sont
+facultatifs. Le p95 limite la durée sous laquelle tombent 95 % des images de chaque essai.
+Un changement de carte, de moteur de rendu, de version de Godot ou de résolution entre
+deux essais invalide la série. Vérifie le champ `adapter` avant d’interpréter les mesures.
+
 ## Cibler les tests et déboguer
 
 Dans C:/QS/tests.json, associe chaque chemin Git à tous ses tests concernés.
@@ -124,3 +149,9 @@ pour gdUnit4. Une carte incomplète peut omettre des dépendances indirectes. Ga
 complète avant fusion. Le débogage vise Godot DAP sur localhost:6006. Il remplace puis
 efface les points d'arrêt du fichier, sans restauration. Maximum 20 pas. Les commandes
 acceptées dépendent de l'adaptateur. Vérifie l'éditeur après un arrêt inattendu.
+
+
+Pour une séquence MCP, remplace `step_over` par `"steps":["next","stepIn","stepOut"]`.
+Maximum cinq actions par appel. Godot 4.8 a laissé la commande native de sortie sans réponse
+pendant les essais. L’outil utilise donc au plus 20 pas de type `next` pour retrouver une
+pile moins profonde. Une nouvelle interruption indépendante reste à examiner dans l’éditeur.
