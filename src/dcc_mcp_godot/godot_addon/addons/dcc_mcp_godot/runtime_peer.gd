@@ -1,5 +1,6 @@
 extends Node
 
+const Evidence = preload("res://addons/dcc_mcp_godot/visual_evidence.gd")
 const MAX_DEPTH := 16
 const MAX_RESULTS := 500
 const MAX_FRAMES := 120
@@ -1564,6 +1565,7 @@ func _screenshot(params: Dictionary) -> Dictionary:
 			"byte_length": pixels.size(),
 		},
 	}
+	result.pixel_sha256 = Evidence.digest(pixels)
 	if _is_one_color(pixels, 4 if format_name == "rgba8" else 3): result.one_color = true
 	return result
 
@@ -1641,6 +1643,7 @@ func _advance_capture_frames() -> void:
 	_pending_capture_frames.paths.append(path)
 	_pending_capture_frames.snapshots.append(snapshot)
 	_pending_capture_frames.frames.append({
+		"pixel_sha256": captured.pixel_sha256,
 		"frame_id": frame_id,
 		"captured_at_usec": now_usec,
 		"interval_ms": interval_ms,

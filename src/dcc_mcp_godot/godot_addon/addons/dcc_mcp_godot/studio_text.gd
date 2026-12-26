@@ -155,6 +155,11 @@ const READING := ["Look at the project", "Consulte le projet"]
 const UNKNOWN := ["Unknown request", "Demande inconnue"]
 
 const TEXT := {
+	"history": ["Receipts", "Reçus"],
+	"history_hint": ["History only. Run work_receipt again for current evidence.", "Historique uniquement. Redemande work_receipt pour vérifier la version actuelle."],
+	"history_row": ["%s · %d games · %d pictures", "%s · %d parties · %d images"],
+	"history_blocked": ["Missing evidence or errors", "Preuves manquantes ou erreurs"],
+	"history_pass": ["Evidence checked", "Preuves vérifiées"],
 	"title": ["Director Studio", "Director Studio"],
 	"menu_open": ["Open Director Studio", "Ouvrir Director Studio"],
 	"menu_stop": ["Stop the AI", "Arrêter l'IA"],

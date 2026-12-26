@@ -242,7 +242,7 @@ CATEGORIES = {
         (
             "work_receipt",
             "Say what was played and looked at since the project last changed. Ask for it "
-            "before you call your work done, and show it to the user.",
+            "before you call your work done. Use require_visual for visible changes.",
         ),
         (
             "execute_editor_script",
@@ -1320,7 +1320,15 @@ TOOL_PROPERTIES = {
         },
         ["path", "line", "replace_breakpoints"],
     ),
-    "work_receipt": ({}, []),
+    "work_receipt": (
+        {
+            "require_visual": {
+                "type": "boolean",
+                "description": "Fail on missing or invalid evidence.",
+            }
+        },
+        [],
+    ),
     "add_node": (
         {
             "type": {**STRING, "default": "Node2D"},

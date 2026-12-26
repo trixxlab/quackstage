@@ -146,7 +146,7 @@ a real 765 MB game, four games of 20 s in 10 s, and the guilty line among three 
   that it looks right. The AI is told to open a picture of the running game before it says that a visible change
   works. This is an instruction, not a guarantee: ask it for the picture, or for the receipt.
 - The receipt knows that a picture was taken, not that the AI opened it. It cannot stop the AI from saying "done"
-  either. It forgets everything when the editor closes.
+  either. Only the last 20 summaries survive closing the editor.
 - `randomize()`, the real clock, threads and the network make a game differ from one time to the next.
 - Hidden games run the project's code. What the game does outside `user://` — a server, a file with a full
   path — it really does.
@@ -155,3 +155,16 @@ a real 765 MB game, four games of 20 s in 10 s, and the guilty line among three 
   differs, if it needs a `class_name` that is gone, or if a changed file was too large for a checkpoint.
 - The cause is searched in the checkpoints of this project folder (the last 40), not in Git.
 - One experiment at a time, 160 games at most, or 400 for `lab_tune`.
+
+## Visual evidence
+
+Call `work_receipt` with `{"require_visual":true}` for a visible change. The adapter returns
+`visual_gate_blocked` unless current hidden games passed, the newest eligible capture is
+nonuniform and matches its runtime pixel hash, and no recorded runtime or check errors remain.
+The check covers the last image, up to 16 megapixels and 64 MiB. It cannot judge art direction,
+prove that a person or agent looked, or require checks you never ran. Review the PNG separately.
+A normal receipt still reports all blockers under `visual_gate`.
+
+Director Studio → Receipts lists the last 20 summaries in
+`.godot/dcc_mcp_godot/receipts.json`. Check `history_saved` for write failures.
+`previous_receipt` is history only. Re-run the game and capture again after restarting.

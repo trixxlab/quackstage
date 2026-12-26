@@ -87,3 +87,23 @@ passe en premier. Voir [Les contrôles](checkup.md).
 Un éditeur sans fenêtre, ou lancé avec `dcc-mcp-godot unattended`, n'a personne pour répondre : rien n'attend et aucun
 point de retour n'est créé. Pour choisir toi-même, lance l'éditeur avec `DCC_MCP_GODOT_STUDIO_MODE` réglé sur `free`,
 `careful` ou `strict`.
+
+### Mode autonome avec points de retour
+
+Définis `DCC_MCP_GODOT_STUDIO_MODE=guarded` avant de lancer Godot. Ce mode refuse sans attendre
+les opérations classées risquées, le code direct dans le jeu, les demandes de contexte pour
+les exports et la compilation C#. Chaque écriture classée comme telle attend un point de
+retour. En cas d’erreur ou de fichier non couvert signalé, l’écriture est refusée.
+Les exclusions habituelles restent applicables. Les scripts et tests du projet peuvent
+toujours agir sur ta machine. Utilise une copie de travail Git dédiée.
+
+### Débogage MCP
+
+Dans un éditeur de test dédié, définis `QUACKSTAGE_DAP_PORT=16228` et lance Godot avec
+`--editor --dap-port 16228`. Réserve ce port à cet éditeur. Démarre le jeu puis appelle
+`debug_snapshot` du groupe `godot-editor` avec
+`{"path":"res://main.gd","line":4,"replace_breakpoints":true,"step_over":true}`.
+Choisis une ligne exécutée régulièrement. Cette opération remplace et efface les points
+d’arrêt du script et transmet les variables locales à l’agent. Godot peut aussi effacer
+d’autres points d’arrêt à la connexion. Le panneau affiche la demande d’autorisation,
+le résultat arrive dans le client MCP. Le mode guarded refuse cette opération.

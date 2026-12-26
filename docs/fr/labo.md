@@ -147,7 +147,7 @@ et 13 parties.
   jeu a tourné, pas qu'il est beau à voir. L'IA a pour consigne d'ouvrir une image du jeu lancé avant de dire qu'un
   changement visible marche. C'est une consigne, pas une garantie : demande-lui l'image, ou le reçu.
 - Le reçu sait qu'une image a été prise, pas que l'IA l'a ouverte. Il ne peut pas non plus empêcher l'IA de dire « c'est
-  fini ». Il oublie tout quand l'éditeur se ferme.
+  fini ». Seuls les 20 derniers résumés survivent à la fermeture de l’éditeur.
 - `randomize()`, la vraie horloge, les fils d'exécution et le réseau rendent une partie différente d'une fois à l'autre.
 - Les parties cachées lancent le code du projet. Ce que le jeu fait hors de `user://` (un serveur, un fichier au chemin
   complet), il le fait vraiment.
@@ -157,3 +157,16 @@ et 13 parties.
   retour.
 - La cause est cherchée dans les points de retour de ce dossier (les 40 derniers), pas dans Git.
 - Une expérience à la fois, 160 parties au plus, ou 400 pour `lab_tune`.
+
+## Preuves visuelles
+
+Pour un changement visible, appelle `work_receipt` avec `{"require_visual":true}`. L’adaptateur
+renvoie `visual_gate_blocked` si les parties courantes manquent ou échouent, si des erreurs
+ont été relevées, ou si la dernière capture admissible est uniforme, absente ou différente
+des pixels du jeu. Limites de 16 mégapixels et 64 Mio par PNG. Les motifs figurent dans
+`visual_gate`. Ouvre toujours l’image pour juger le résultat artistique. Ce contrôle ne prouve
+ni la consultation de l’image ni la réussite de contrôles jamais lancés.
+
+Director Studio → Reçus affiche les 20 derniers résumés enregistrés dans
+`.godot/dcc_mcp_godot/receipts.json`. Vérifie `history_saved` en cas de problème.
+`previous_receipt` est historique. Après redémarrage, il faut rejouer et refaire la capture.

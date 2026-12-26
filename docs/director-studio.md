@@ -89,3 +89,12 @@ broken comes first. See [Checks](checkup.md).
 A headless editor, or one started with `dcc-mcp-godot unattended`, has nobody to answer: nothing waits
 and no checkpoint is made. To choose the setting yourself, start the editor with
 `DCC_MCP_GODOT_STUDIO_MODE` set to `free`, `careful` or `strict`.
+
+### Guarded automation
+
+Set `DCC_MCP_GODOT_STUDIO_MODE=guarded` before starting Godot to refuse risky operations,
+direct runtime script execution, export job contexts and C# build contexts immediately.
+Each classified write waits for a checkpoint. Errors and reported uncovered files block
+the write. Standard exclusions still apply. Use a dedicated checkout of a trusted project.
+Tests and scripts still run with your permissions. For live debugger approval use a separate
+supervised editor as described in [the reference](reference.md).

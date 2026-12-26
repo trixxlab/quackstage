@@ -15,6 +15,9 @@ const Runner = preload("res://addons/dcc_mcp_godot/lab_runner.gd")
 const Lab = preload("res://addons/dcc_mcp_godot/lab.gd")
 const Text = preload("res://addons/dcc_mcp_godot/studio_text.gd")
 
+const Evidence = preload("res://addons/dcc_mcp_godot/visual_evidence.gd")
+signal history_changed
+var history: Array = []
 const TOOL := "work_receipt"
 const PICTURE_ACTIONS := ["get_game_screenshot", "capture_frames"]
 const ERROR_LEVELS := ["error", "script_error", "shader_error"]
@@ -41,6 +44,48 @@ func _init(plugin, lab: Lab, checkpoints: Checkpoints) -> void:
 	_plugin = plugin
 	_lab = lab
 	_checkpoints = checkpoints
+	var path := _history_path()
+	if path.is_empty() or not FileAccess.file_exists(path): return
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null or file.get_length() > 32768: return
+	var decoder := JSON.new()
+	if decoder.parse(file.get_as_text()) != OK or not decoder.data is Array: return
+	for item in decoder.data.slice(-KEPT_RUNS):
+		if not item is Dictionary or not item.get("blocked") is bool: continue
+		if not item.get("at") is String or item.at.length() != 19: continue
+		if not (item.get("games") is float and item.get("pictures") is float): continue
+		history.append({"at": item.at, "blocked": item.blocked, "games": int(item.games), "pictures": int(item.pictures)})
+
+
+static func _history_path() -> String:
+	var root := DirAccess.open("res://")
+	if root == null or root.is_link(".godot"): return ""
+	var cache := DirAccess.open("res://.godot")
+	if cache == null or cache.is_link("dcc_mcp_godot"): return ""
+	if not cache.dir_exists("dcc_mcp_godot") and cache.make_dir("dcc_mcp_godot") != OK: return ""
+	var base := DirAccess.open("res://.godot/dcc_mcp_godot")
+	if base == null or base.is_link("receipts.json") or base.is_link("receipts.json.tmp"): return ""
+	return "res://.godot/dcc_mcp_godot/receipts.json"
+
+
+func _remember(value: Dictionary) -> void:
+	# A historical count can never satisfy a current receipt.
+	history.append({"at": Time.get_datetime_string_from_system(), "blocked": not value.visual_gate.passed,
+		"games": value.played.get("games", 0), "pictures": value.pictures.get("count", 0)})
+	if history.size() > KEPT_RUNS: history.pop_front()
+	history_changed.emit()
+	value.history_saved = false
+	var path := _history_path()
+	if path.is_empty(): return
+	var tmp := path + ".tmp"
+	var file := FileAccess.open(tmp, FileAccess.WRITE)
+	if file == null: return
+	file.store_string(JSON.stringify(history))
+	file.flush()
+	var error := file.get_error()
+	file.close()
+	if error == OK:
+		value.history_saved = DirAccess.rename_absolute(ProjectSettings.globalize_path(tmp), ProjectSettings.globalize_path(path)) == OK
 
 
 func shutdown() -> void:
@@ -109,6 +154,7 @@ func picture_taken(session_id: int, result: Dictionary) -> void:
 	run.last_picture = str(paths.back())
 	run.pictured = Time.get_time_string_from_system()
 	var last: Dictionary = result.frames.back() if result.has("frames") else result
+	run.pixel_sha256 = str(last.get("pixel_sha256", ""))
 	run.one_color = bool(last.get("one_color", false))
 
 
@@ -216,15 +262,24 @@ func _compare() -> void:
 	today.pictures = _pictures.duplicate()
 	today.scenes = _checkpoints.read_unsaved_scenes().get("contents", {})
 	for path in Checkpoints.unsaved_scenes(): today.scenes[path] = today.scenes.get(path, PackedByteArray())
-	var proofs := {"plays": _lab.plays.duplicate(), "checks": _lab.checks.values(), "runs": _runs.duplicate()}
+	var proofs := {"plays": _lab.plays.duplicate(), "checks": _lab.checks.values(), "runs": _runs.map(func(run): return run.duplicate())}
 	var then := {}
 	for kind in proofs: then[kind] = proofs[kind].map(func(proof): return proof.files)
 	var read := {}
 	_in_thread(func() -> void:
 		for item in _list(): today.files[item[0]] = {"size": item[1], "time": int(FileAccess.get_modified_time(item[0]))}
 		for kind in then: read[kind] = then[kind].map(today.changed_since)
+		for index in range(proofs.runs.size() - 1, -1, -1):
+			var run: Dictionary = proofs.runs[index]
+			if run.pictures > 0 and read.runs[index].is_empty():
+				run.integrity = Evidence.verify(run.last_picture, run.get("pixel_sha256", ""))
+				break
 	, func() -> void:
 		var value := _describe(proofs, read)
+		var reasons := Evidence.blockers(value)
+		value.visual_gate = {"passed": reasons.is_empty(), "blockers": reasons}
+		if not history.is_empty(): value.previous_receipt = history.back().duplicate()
+		_remember(value)
 		for id in ids: _plugin._send_json({"type": "response", "id": id, "result": value}))
 
 
@@ -287,6 +342,7 @@ func _describe_pictures(fresh: Array, runs: Array, changes: Array) -> Dictionary
 	else:
 		var last: Dictionary = pictured.back()
 		value.count = pictured.reduce(func(sum, run): return sum + run.pictures, 0)
+		value.integrity = last.get("integrity", "unverified")
 		value.last = last.last_picture
 		value.taken_at = last.pictured
 		value.say = "%s of the running game, the last one at %s in %s. " % [_count(value.count, "picture"), value.taken_at, value.last]

@@ -89,6 +89,52 @@ def run(godot):
             assert context["locals"]["score"] == "7"
             assert context["after_step"]["locals"]["score"] == "8"
             print("DEBUG_SNAPSHOT_OK")
+            receipt = _resolve_tool_name(url, "work_receipt")
+            initial = _tool_context(_call_tool(url, receipt))
+            assert not initial["visual_gate"]["passed"]
+            assert initial["history_saved"], initial
+            game.kill()
+            game.wait()
+            game = None
+            command = editor.args
+            editor.kill()
+            editor.wait()
+            until = time.monotonic() + 10
+            while bridge.get_bridge().is_connected():
+                if time.monotonic() > until:
+                    raise RuntimeError("Editor did not detach")
+                time.sleep(0.1)
+            editor = subprocess.Popen(
+                command, env=dict(os.environ, DCC_MCP_GODOT_STUDIO_MODE="guarded")
+            )
+            until = time.monotonic() + 45
+            while not bridge.get_bridge().is_connected():
+                if editor.poll() is not None or time.monotonic() > until:
+                    raise RuntimeError("Guarded editor did not connect")
+                time.sleep(0.1)
+            restored = _tool_context(_call_tool(url, receipt))
+            assert restored["previous_receipt"]["blocked"]
+            assert not restored["visual_gate"]["passed"]
+            print("RECEIPT_RESTART_OK")
+            try:
+                _tool_context(
+                    _call_tool(
+                        url, name, dict(path="res://main.gd", line=4, replace_breakpoints=True)
+                    )
+                )
+            except RuntimeError as exc:
+                if "Guarded session" not in str(exc):
+                    raise
+            else:
+                raise RuntimeError("Guarded session accepted a risky operation")
+            _call_tool(url, "load_skill", {"skill_names": ["godot-script"]})
+            create = _resolve_tool_name(url, "create_script")
+            _tool_context(
+                _call_tool(url, create, dict(path="res://hello.gd", source="extends Node\n"))
+            )
+            assert (root / "hello.gd").is_file()
+            assert (root / ".godot/dcc_mcp_godot/checkpoints/index.json").exists()
+            print("GUARDED_WRITE_OK")
         finally:
             for proc in (game, editor):
                 if proc is not None:

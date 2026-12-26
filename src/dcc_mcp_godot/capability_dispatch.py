@@ -239,6 +239,14 @@ def _dispatch(action_name: str, params: dict[str, Any]) -> Any:
         )
     elif action_name == "capture_frames":
         result = finalize_screenshot_batch(result)
+    if action_name == "work_receipt" and params.get("require_visual"):
+        if result.get("visual_gate", {}).get("passed") is not True:
+            return skill_error(
+                "Missing or failed visual evidence.",
+                "visual_gate_blocked",
+                prompt="Review blockers, play the current files and inspect the captured image.",
+                receipt=result,
+            )
     summary = f"Godot action {action_name} completed."
     # Host results may carry their own ``message`` (for example the
     # ``unknown_suite`` detail from test_run). ``skill_success`` reserves

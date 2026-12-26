@@ -37,6 +37,7 @@ var _countdowns := {}
 var _next_countdown_ms := 0
 var _feed: Tree
 var _feed_empty: Label
+var _history := ItemList.new()
 var _side: TabContainer
 var _points: Tree
 var _points_empty: Label
@@ -159,6 +160,7 @@ func _refresh() -> void:
 	_stop.tooltip_text = "" if _studio.stopped else Text.get_text("stop_hint")
 	_stop.icon = _icon("Play" if _studio.stopped else "Stop")
 	_stop.add_theme_color_override("font_color", GOOD if _studio.stopped else BAD)
+	_auto.disabled = _studio.guarded
 	_auto.set_pressed_no_signal(_studio.checkpoints_enabled)
 	_rebuild_cards()
 
@@ -436,6 +438,17 @@ func _build_side() -> Control:
 	_side.add_child(_lab)
 	_side.add_child(_checks)
 	_side.add_child(_bricks)
+	var page_history := VBoxContainer.new()
+	var hint := Label.new()
+	hint.text = Text.get_text("history_hint")
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	page_history.add_child(hint)
+	_history.size_flags_vertical = SIZE_EXPAND_FILL
+	page_history.add_child(_history)
+	_side.add_child(page_history)
+	_side.set_tab_title(5, Text.get_text("history"))
+	_studio.receipt.history_changed.connect(_refresh_history)
+	_refresh_history()
 	_side.tab_changed.connect(_on_tab_changed)
 	_side.set_tab_title(0, Text.get_text("checkpoints"))
 	_side.set_tab_title(1, Text.get_text("details"))
@@ -443,6 +456,17 @@ func _build_side() -> Control:
 	_side.set_tab_title(3, Text.get_text("checks"))
 	_side.set_tab_title(4, Text.get_text("bricks"))
 	return _side
+
+
+func _refresh_history() -> void:
+	_history.clear()
+	var items: Array = _studio.receipt.history.duplicate()
+	items.reverse()
+	for item in items:
+		var title: String = Text.get_text("history_blocked" if item.blocked else "history_pass")
+		var detail: String = Text.get_text("history_row") % [item.at, int(item.get("games", 0)), int(item.get("pictures", 0))]
+		var index := _history.add_item(title + "\n" + detail)
+		_history.set_item_custom_fg_color(index, WARNING if item.blocked else GOOD)
 
 
 func _refresh_points() -> void:

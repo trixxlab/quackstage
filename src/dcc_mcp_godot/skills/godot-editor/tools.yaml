@@ -72,8 +72,8 @@ tools:
     timeout_hint_secs: 60
     source_file: scripts/dispatch.py
   - name: work_receipt
-    description: "Say what was played and looked at since the project last changed. Ask for it before you call your work done, and show it to the user."
-    input_schema: {"type":"object","properties":{},"additionalProperties":false}
+    description: "Say what was played and looked at since the project last changed. Ask for it before you call your work done. Use require_visual for visible changes."
+    input_schema: {"type":"object","properties":{"require_visual":{"type":"boolean","description":"Fail on missing or invalid evidence."}},"additionalProperties":false}
     output_schema: {type: object}
     read_only: true
     destructive: false

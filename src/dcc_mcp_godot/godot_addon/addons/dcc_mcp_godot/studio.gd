@@ -43,6 +43,7 @@ const MAX_POINT_AGE_MS := 300000
 
 var mode := "careful"
 var mode_forced := false
+var guarded := false
 var stopped := false
 var checkpoints_enabled := true
 var request_timeout_ms := 60000
@@ -80,6 +81,11 @@ func _init(plugin, unattended: bool, checkpoint_root := Checkpoints.ROOT) -> voi
 	mode = "free" if unattended else str(settings.get_project_metadata(METADATA, "mode", "careful"))
 	checkpoints_enabled = not unattended and bool(settings.get_project_metadata(METADATA, "checkpoints", true))
 	var requested := OS.get_environment(MODE_ENV).strip_edges().to_lower()
+	guarded = requested == "guarded"
+	if guarded:
+		mode = "careful"
+		mode_forced = true
+		checkpoints_enabled = true
 	if requested in MODES:
 		mode = requested
 		mode_forced = true
@@ -103,6 +109,7 @@ func set_mode(value: String) -> void:
 
 
 func set_checkpoints_enabled(value: bool) -> void:
+	if guarded: return
 	checkpoints_enabled = value
 	EditorInterface.get_editor_settings().set_project_metadata(METADATA, "checkpoints", value)
 	changed.emit()
@@ -115,6 +122,10 @@ func submit(message: Dictionary) -> void:
 	if stopped and entry.name != "context.snapshot":
 		if not entry.hidden: _add_entry(entry)
 		_answer(entry, "refused", STOPPED_BY_USER, "The user stopped the AI in Director Studio. Nothing was done. Do not retry: tell the user what you were about to do and wait until they resume.")
+		return
+	if guarded and (entry.level == Safety.RISKY or entry.name in ["get_export_job_context", "get_csharp_build_context", "execute_game_script"]):
+		if not entry.hidden: _add_entry(entry)
+		_answer(entry, "refused", REFUSED_BY_USER, "Guarded session: this operation needs a supervised editor.")
 		return
 	if entry.hidden:
 		_run(entry)
@@ -239,6 +250,7 @@ func _run_queue() -> void:
 
 
 func _checkpoint_is_due(entry: Dictionary) -> bool:
+	if guarded: return true
 	if checkpoints.points.is_empty() or entry.level == Safety.RISKY: return true
 	var now := Time.get_ticks_msec()
 	return now - _last_write_ms > BURST_PAUSE_MS or now - _last_point_ms > MAX_POINT_AGE_MS
@@ -400,6 +412,12 @@ func _begin_restore_point() -> void:
 
 
 func _on_checkpoint_finished(result: Dictionary) -> void:
+	if guarded and not _queue.is_empty():
+		var pending: Dictionary = _queue.front()
+		var saved: Dictionary = result.get("point", result.get("same", {}))
+		if pending.has("covered") and (saved.is_empty() or int(saved.get("uncovered", 0)) > 0):
+			_queue.pop_front()
+			_answer(pending, "refused", NOT_STARTED, "No complete checkpoint. The guarded write was skipped.")
 	_last_point_ms = Time.get_ticks_msec()
 	if lab.session_point.is_empty() and not checkpoints.points.is_empty(): lab.session_point = checkpoints.points.back().id
 	if result.has("error"): notice.emit(Text.get_text("checkpoint_failed") % result.error, true)
