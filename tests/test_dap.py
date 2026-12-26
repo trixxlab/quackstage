@@ -87,3 +87,41 @@ def test_late_locals(monkeypatch):
         ]
     )
     assert session.snapshot([{"id": 0}])["locals"] == {"score": "7"}
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        {"path": "res://../outside.gd"},
+        {"line": True},
+        {"port": 1234},
+        {"replace_breakpoints": False},
+        {"step_over": 1},
+        {"path": "res://.godot/x.gd"},
+    ],
+)
+def test_mcp_denies_invalid_requests_before_host(monkeypatch, bad):
+    from dcc_mcp_godot import capability_dispatch as dispatch
+
+    host = Mock()
+    monkeypatch.setattr(dispatch, "call_host", host)
+    params = dict(path="res://main.gd", line=4, replace_breakpoints=True)
+    result = dispatch.dispatch("debug_snapshot", {**params, **bad})
+    assert result["error"] == "debug_snapshot_failed"
+    host.assert_not_called()
+
+
+def test_debug_host_refusal_prevents_connection(monkeypatch):
+    from dcc_mcp_core.bridge import BridgeRpcError
+
+    from dcc_mcp_godot import capability_dispatch as dispatch
+
+    host = Mock(side_effect=BridgeRpcError(-32011, "refused"))
+    connect = Mock()
+    monkeypatch.setattr(dispatch, "call_host", host)
+    monkeypatch.setattr(dap.socket, "create_connection", connect)
+    result = dispatch.dispatch(
+        "debug_snapshot", dict(path="res://main.gd", line=4, replace_breakpoints=True)
+    )
+    assert result["error"] == "refused_by_user"
+    connect.assert_not_called()

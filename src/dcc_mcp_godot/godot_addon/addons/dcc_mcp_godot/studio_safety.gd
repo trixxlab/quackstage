@@ -99,6 +99,7 @@ const WRITES := [
 
 # The value names the reason shown to the person who has to decide.
 const RISKS := {
+	"debug_snapshot": "code",
 	"delete_node": "delete",
 	"delete_scene": "delete",
 	"remove_animation": "delete",

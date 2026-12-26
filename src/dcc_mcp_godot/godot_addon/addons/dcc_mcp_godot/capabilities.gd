@@ -257,6 +257,12 @@ func execute(action: String, params: Dictionary) -> Dictionary:
 		"export_project": return _export_project(params)
 		"get_export_info": return _get_export_info()
 		"get_export_job_context": return _get_export_job_context()
+		"debug_snapshot":
+			# The owner chooses a dedicated editor. Never accept a port from the agent.
+			var port := OS.get_environment("QUACKSTAGE_DAP_PORT").to_int()
+			if port < 1024 or port > 65535:
+				return _error("Start a dedicated editor with QUACKSTAGE_DAP_PORT and --dap-port")
+			return {"project_path": ProjectSettings.globalize_path("res://"), "port": port}
 		"get_project_test_context": return _get_project_test_context()
 		"verify_addon_integrity": return _verify_addon_integrity(params)
 		"create_fire_vfx": return _create_fire_vfx(params)

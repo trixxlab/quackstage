@@ -1,7 +1,7 @@
 ---
 name: godot-editor
 description: >-
-  Domain skill — Return errors and warnings from the editor and the running game, with file, line and call stack. Capture the selected editor viewport to a PNG. Capture one offscreen 2D Control or textured Sprite2D by node path, reframing to fit and restoring pan/zoom. Render a scene offscreen to a PNG, reporting rendering method and unique-color count. Save a PNG of the running game. Open it before you call a change done. Say what was played and looked at since the project last changed. Ask for it before you call your work done, and show it to the user. Run one @tool method with an observational budget and optional caller-driven chunks. Forget the captured editor and game messages. Return node signals and their connections. Reload the DCC-MCP editor plugin. Rescan project files and reload changed scripts. Return recent editor and game messages, prints included. Return the current editor scene-tree selection. Set the editor selection by node paths.
+  Domain skill — Inspect Godot, collect errors, capture the running game, preview scenes, debug GDScript breakpoints and locals, check work receipts, run editor code, inspect signals and manage selection or reloading.
 license: MIT
 compatibility: "Godot 4.4+; dcc-mcp-core 0.19+"
 allowed-tools: "python"
@@ -10,7 +10,7 @@ metadata:
     dcc: godot
     layer: domain
     version: "0.1.0"
-    search-hint: "Godot editor get_editor_errors get_editor_screenshot capture_target_screenshot render_scene_preview get_game_screenshot work_receipt execute_editor_script clear_output get_signals reload_plugin reload_project get_output_log get_editor_selection set_editor_selection"
+    search-hint: "Godot editor get_editor_errors get_editor_screenshot capture_target_screenshot render_scene_preview get_game_screenshot debug_snapshot work_receipt execute_editor_script clear_output get_signals reload_plugin reload_project get_output_log get_editor_selection set_editor_selection"
     tags: "godot,editor,game-development"
     tools: tools.yaml
 ---

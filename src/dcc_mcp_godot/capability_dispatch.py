@@ -13,6 +13,7 @@ from dcc_mcp_core.bridge import BridgeRpcError
 from dcc_mcp_core.skill import skill_error, skill_success
 from dcc_mcp_core.skills_helper import check_dcc_cancelled, current_job_id
 
+from dcc_mcp_godot import dap
 from dcc_mcp_godot.bridge import BRIDGE_MESSAGE_TOO_LARGE, call_host
 from dcc_mcp_godot.csharp import CSharpBuildError, run_csharp_build
 from dcc_mcp_godot.export_jobs import export_job_manager
@@ -169,6 +170,20 @@ def _dispatch(action_name: str, params: dict[str, Any]) -> Any:
                 params["job_id"]
             )
         return skill_success("Export job state: " + result["status"], **result)
+    if action_name == "debug_snapshot":
+        try:
+            dap.validate_snapshot(params)
+            check_dcc_cancelled()
+            context = call_host("capability.debug_snapshot", params)
+            check_dcc_cancelled()
+            snapshot = dap.inspect_project(params, context)
+        except (OSError, dap.DebugError, ValueError, KeyError, TypeError) as exc:
+            return skill_error(
+                str(exc),
+                "debug_snapshot_failed",
+                prompt="Check the dedicated editor, game and breakpoint state before retrying.",
+            )
+        return skill_success("GDScript stop inspected.", **snapshot)
     if action_name == "run_project_tests":
         try:
             result = _dispatch_project_tests(params)

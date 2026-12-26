@@ -5,6 +5,7 @@ extends RefCounted
 
 # What each tool does, as [English, French]. Reading tools share one sentence.
 const ACTIONS := {
+	"debug_snapshot": ["Allow breakpoint replacement and sharing locals", "Autorise le remplacement des points d’arrêt et la lecture des variables"],
 	"project.write_script": ["Write a script", "Écrit un script"],
 	"scene.create_node": ["Add a node", "Ajoute un nœud"],
 	"scene.set_property": ["Change a property", "Modifie une propriété"],

@@ -109,12 +109,12 @@ The original `godot-project`, `godot-scene`, and `godot-roguelike` skills remain
 
 ## Capability skills
 
-The adapter groups 245 fine-grained tools into 40 independently loadable domains:
+The adapter groups 246 fine-grained tools into 40 independently loadable domains:
 
 | Domains | Tools |
 | --- | ---: |
 | Project, project management, files, assets, resource | 26 |
-| Scene, scene management, node, script, C#, editor | 56 |
+| Scene, scene management, node, script, C#, editor | 57 |
 | Input and runtime | 28 |
 | Animation, presets and AnimationTree | 16 |
 | 3D scene, CSG, GridMap, physics, particles, navigation, audio, cameras | 43 |
@@ -299,3 +299,16 @@ The command requests resume after inspecting its stop. An unrelated stop is left
 developer. On error or interrupted cleanup, check the debugger and breakpoints manually.
 Use --timeout 1 through 300 to limit each wait for a stop in seconds (default 20).
 Tested with Godot 4.8 on Linux. This command does not start the game or register MCP tools.
+
+### MCP and Director Studio
+
+In a dedicated editor process set the environment variable `QUACKSTAGE_DAP_PORT=16228`
+and launch Godot with `--editor --dap-port 16228` on an unused local port. Ensure only this
+editor owns that port. The environment value enables the adapter. Godot does not authenticate
+the process on the other end. Never point it at a shared editor.
+Start the game, load `godot-editor` and call `debug_snapshot` with
+`{"path":"res://main.gd","line":4,"replace_breakpoints":true,"step_over":true}`.
+Director Studio displays the authorization request as risky. Approval covers access to locals
+and breakpoint replacement. In free mode the owner opts in through the environment alone.
+The activity entry records authorization, while the tool result contains the actual snapshot.
+Stop blocks new requests. An already authorized DAP operation can still finish.

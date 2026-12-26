@@ -4,7 +4,7 @@
 
 **Avec Quackstage, une IA construit ton jeu Godot avec toi, et tu as de quoi vérifier son travail.** Il relie Claude
 Code, Codex, Cursor ou tout autre client [MCP](https://modelcontextprotocol.io) à l'éditeur Godot 4. L'IA y gagne
-245 outils. Toi, un panneau pour autoriser, arrêter, tester et revenir en arrière, et des morceaux de jeu prêts
+246 outils. Toi, un panneau pour autoriser, arrêter, tester et revenir en arrière, et des morceaux de jeu prêts
 à l'emploi.
 
 Il convient à tous les types de jeux, en 2D comme en 3D. Son panneau est en français quand ton éditeur l'est.

@@ -235,6 +235,11 @@ CATEGORIES = {
             "Save a PNG of the running game. Open it before you call a change done.",
         ),
         (
+            "debug_snapshot",
+            "Replace breakpoints in one GDScript and inspect a live stop. Requires operator "
+            "opt-in and clears the script's breakpoints. Locals are shared with the agent.",
+        ),
+        (
             "work_receipt",
             "Say what was played and looked at since the project last changed. Ask for it "
             "before you call your work done, and show it to the user.",
@@ -607,6 +612,7 @@ READ_ONLY_PREFIXES = (
 )
 
 DESTRUCTIVE = {
+    "debug_snapshot",
     "delete_scene",
     "delete_node",
     "edit_script",
@@ -1305,6 +1311,15 @@ TOOL_PROPERTIES = {
     "get_editor_errors": (MESSAGE_FILTER, []),
     "get_output_log": (MESSAGE_FILTER, []),
     "clear_output": ({}, []),
+    "debug_snapshot": (
+        {
+            "path": {"type": "string", "description": "Project script, res://...gd"},
+            "line": {"type": "integer", "minimum": 1},
+            "step_over": {"type": "boolean"},
+            "replace_breakpoints": {"type": "boolean", "const": True},
+        },
+        ["path", "line", "replace_breakpoints"],
+    ),
     "work_receipt": ({}, []),
     "add_node": (
         {
@@ -2605,6 +2620,12 @@ def generate() -> None:
         (scripts_dir / "dispatch.py").write_bytes(SCRIPT.encode("utf-8"))
         # The catalog cuts long descriptions. These limits stay with the tool and the guide.
         descriptions = " ".join(text.replace(PREVIEW_LIMITS, "") for _, text in tools)
+        if category == "editor":
+            descriptions = (
+                "Inspect Godot, collect errors, capture the running game, preview scenes, "
+                "debug GDScript breakpoints and locals, check work receipts, run editor "
+                "code, inspect signals and manage selection or reloading."
+            )
         search_names = " ".join(name for name, _ in tools if name != "execute_game_script")
         version = "0.1.0"
         reference_metadata = ""

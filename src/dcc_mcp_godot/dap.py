@@ -5,8 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 import socket
+import threading
 import time
 from pathlib import Path
+
+
+_inspection = threading.Lock()
 
 
 class DebugError(Exception):
@@ -159,6 +163,47 @@ class Session:
             finally:
                 if thread is not None and self.stopped is not None:
                     self.request("continue", threadId=thread)
+
+
+def validate_snapshot(params):
+    path = params.get("path")
+    line = params.get("line")
+    if set(params) - {"path", "line", "step_over", "replace_breakpoints"}:
+        raise DebugError("Unknown debug options")
+    if params.get("replace_breakpoints") is not True:
+        raise DebugError("Explicit breakpoint replacement consent required")
+    if type(line) is not int or line < 1 or type(params.get("step_over", False)) is not bool:
+        raise DebugError("Invalid line or step_over")
+    if (
+        not isinstance(path, str)
+        or not path.startswith("res://")
+        or not path.endswith(".gd")
+        or any(c in path[6:] for c in ("\\", ":", "\x00"))
+        or any(not part or part.startswith(".") for part in path[6:].split("/"))
+    ):
+        raise DebugError("Expected res:// script path")
+
+
+def inspect_project(params, context):
+    validate_snapshot(params)
+    port = int(context["port"])
+    if not 1024 <= port <= 65535 or port != context["port"]:
+        raise DebugError("Invalid editor port")
+    root = Path(context["project_path"]).resolve(strict=True)
+    file = root / params["path"][6:]
+    if (
+        file.resolve(strict=True) != file
+        or not file.is_file()
+        or not (root / "project.godot").is_file()
+    ):
+        raise DebugError("Script must be a regular file in the connected project")
+    if not _inspection.acquire(blocking=False):
+        raise DebugError("A debug snapshot is already running")
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=5) as sock:
+            return Session(sock).inspect(file, params["line"], 10, params.get("step_over", False))
+    finally:
+        _inspection.release()
 
 
 def main(argv=None):
