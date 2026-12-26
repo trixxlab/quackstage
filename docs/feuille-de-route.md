@@ -240,5 +240,8 @@ Aucune de ces décisions ne bloque les phases 0 à 2.
 - Contrôle facultatif des pixels et des parties par work_receipt. Historique des résumés,
   mode guarded et recherche de régression Git en ligne de commande.
 - File de tâches SQLite pour les agents déjà démarrés, avec renouvellement et reprise.
-- Restent ouverts le pilotage complet du débogueur, le banc de performances avec rendu réel,
-  les suites unitaires incrémentales, le démarrage des agents et le suivi de création des assets.
+- [Guide des commandes de production](production-fr.md) pour le lancement des agents,
+  les assets locaux, les mesures graphiques, les tests ciblés et les séquences DAP.
+- Validation restante sur poste équipé pour le rendu, les modèles IA, les frameworks de
+  tests et le débogueur en direct. Les séquences DAP ne constituent pas une console
+  interactive persistante. Les phases générales du projet gardent leurs statuts ci-dessus.
