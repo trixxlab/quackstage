@@ -144,15 +144,22 @@ class Session:
                 raise DebugError("Unrelated stop, left paused for manual inspection")
             thread = hit
             snap = self.snapshot(frames)
-            if step:
+            trace = []
+            for command in ["next"] if step is True else step or []:
+                if command not in ("next", "stepIn", "stepOut"):
+                    raise DebugError("Unsupported step")
                 self.stopped = None
-                self.request("next", threadId=hit)
+                self.request(command, threadId=hit)
                 thread = None
                 next_hit = self.wait(timeout)
                 if self.stopped["reason"] != "step" or next_hit != hit:
                     raise DebugError("Unexpected stop after step, check the editor")
                 thread = next_hit
-                snap["after_step"] = self.snapshot(self.stack(thread))
+                trace.append(self.snapshot(self.stack(thread)))
+            if trace:
+                snap["after_step"] = trace[-1]
+                if len(trace) > 1:
+                    snap["steps"] = trace
             return snap
         finally:
             try:
@@ -211,7 +218,9 @@ def main(argv=None):
     parser.add_argument("line", type=int)
     parser.add_argument("--port", type=int, default=6006)
     parser.add_argument("--timeout", type=int, default=20)
-    parser.add_argument("--step-over", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--step-over", action="store_true")
+    mode.add_argument("--steps", nargs="+", choices=["next", "stepIn", "stepOut"])
     parser.add_argument(
         "--replace-breakpoints",
         action="store_true",
@@ -219,6 +228,8 @@ def main(argv=None):
         help="Replace and then clear all breakpoints in this script",
     )
     args = parser.parse_args(argv)
+    if args.steps and len(args.steps) > 20:
+        parser.error("At most 20 steps")
     path = args.script.resolve()
     if not path.is_file() or path.suffix != ".gd" or args.line < 1:
         parser.error("Expected an existing .gd file and a positive line")
@@ -226,7 +237,9 @@ def main(argv=None):
         parser.error("Invalid port or timeout (1-300 seconds)")
     try:
         with socket.create_connection(("127.0.0.1", args.port), timeout=5) as sock:
-            result = Session(sock).inspect(path, args.line, args.timeout, args.step_over)
+            result = Session(sock).inspect(
+                path, args.line, args.timeout, args.steps or args.step_over
+            )
     except (OSError, DebugError, ValueError, KeyError, TypeError) as exc:
         print(json.dumps({"error": str(exc)}))
         return 1

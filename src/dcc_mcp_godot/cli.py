@@ -128,6 +128,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "verify-addon",
     }:
         return _security_main(arguments[0], arguments[1:])
+    if arguments and arguments[0] in {"director", "asset", "benchmark", "incremental"}:
+        from importlib import import_module
+
+        return import_module("." + arguments[0], __package__).main(arguments[1:])
     if arguments and arguments[0] == "tasks":
         from . import tasks
 
