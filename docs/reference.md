@@ -266,3 +266,36 @@ Run the same smoke locally:
 python tools/download_latest_godot.py --output .godot-bin
 python tests/live_godot_smoke.py --godot /path/to/Godot
 ```
+
+## GDScript debug snapshot (CLI)
+
+Use a dedicated local Godot editor and a running debug game. Pick a line that will run again.
+Check the editor's DAP port (default 6006). For a temporary test scene, put this in main.gd:
+
+```gdscript
+extends Node
+func _process(_delta):
+    var score = 7
+    score += 1
+    if score != 8:
+        get_tree().quit()
+```
+
+Attach the script to the root node, run the scene, then from the project directory run:
+
+```sh
+dcc-mcp-godot debug-snapshot main.gd 4 --replace-breakpoints --step-over
+```
+
+**Use a disposable session.** The required flag authorizes replacing and then clearing that
+file's breakpoints. Existing breakpoints are not restored. Godot may also clear editor
+breakpoints on DAP connection depending on its synchronization settings. Use a separate port
+(`--port`) for each editor. The command connects only to IPv4 loopback and cannot authenticate
+the editor. It runs outside Director Studio approvals.
+
+The JSON output includes the call stack and top-frame locals (which may contain private data).
+With the optional step, expect score "7" and then "8" under after_step.locals.
+The command requests resume after inspecting its stop. An unrelated stop is left for the
+developer. On error or interrupted cleanup, check the debugger and breakpoints manually.
+Use --timeout 1 through 300 to limit each wait for a stop in seconds (default 20).
+Tested with Godot 4.8 on Linux. This command does not start the game or register MCP tools.

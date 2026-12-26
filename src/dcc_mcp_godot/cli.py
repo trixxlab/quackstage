@@ -128,6 +128,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "verify-addon",
     }:
         return _security_main(arguments[0], arguments[1:])
+    if arguments and arguments[0] == "debug-snapshot":
+        from . import dap
+
+        return dap.main(arguments[1:])
     if arguments and arguments[0] == "unattended":
         return unattended.main(arguments[1:])
     if arguments and arguments[0] == "serve":

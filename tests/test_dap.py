@@ -1,0 +1,89 @@
+"""Regression tests for the one-shot Godot DAP client."""
+
+import json
+import time
+from unittest.mock import Mock, call
+
+import pytest
+
+from dcc_mcp_godot import cli, dap
+
+
+def frame(packet):
+    data = json.dumps(packet, ensure_ascii=False).encode()
+    return b"Content-Length: %d\r\n\r\n" % len(data) + data
+
+
+def test_fragmented_stop_before_reply():
+    sock = Mock()
+    stop = frame(dict(type="event", event="stopped", body={"threadId": 2}))
+    reply = frame(
+        dict(type="response", command="next", request_seq=1, success=True, body={"note": "arrêt"})
+    )
+    sock.recv.side_effect = [stop[:7], stop[7:] + reply[:-3], reply[-3:]]
+    session = dap.Session(sock)
+    assert session.request("next") == {"note": "arrêt"}
+    assert session.wait(1) == 2
+
+
+@pytest.mark.parametrize(
+    "data",
+    [b"", b"Bad: header", b"Content-Length: 99999999", b"Content-Length: 1\r\nContent-Length: 1"],
+)
+def test_invalid_frames(data):
+    sock = Mock()
+    sock.recv.return_value = data + b"\r\n\r\n" if data else b""
+    with pytest.raises(dap.DebugError):
+        dap.Session(sock).read(time.monotonic() + 1)
+
+
+def test_refuse_unconfirmed_replacement(tmp_path, monkeypatch):
+    connect = Mock()
+    monkeypatch.setattr(dap.socket, "create_connection", connect)
+    with pytest.raises(SystemExit):
+        cli.main(["debug-snapshot", str(tmp_path / "demo.gd"), "4"])
+    connect.assert_not_called()
+
+
+@pytest.mark.parametrize("line", [4, 5])
+def test_cleanup_resumes_only_our_stop(tmp_path, line):
+    path = tmp_path / "demo.gd"
+    session = dap.Session(Mock())
+    session.stopped = dict(reason="breakpoint", threadId=1)
+    session.request = Mock(
+        side_effect=[
+            {},
+            {},
+            {"breakpoints": [{"verified": True, "line": 4}]},
+            {},
+            {"stackFrames": [{"line": line, "source": {"path": str(path)}, "id": 0}]},
+            *([dap.DebugError("scope failure")] if line == 4 else []),
+            {"breakpoints": []},
+            {},
+        ]
+    )
+    with pytest.raises(dap.DebugError, match="scope failure" if line == 4 else "Unrelated"):
+        session.inspect(path, 4, 5, False)
+    calls = session.request.call_args_list
+    assert (
+        call(
+            "setBreakpoints",
+            source=dict(name=path.name, path=str(path), checksums=[]),
+            breakpoints=[],
+        )
+        in calls
+    )
+    assert (call("continue", threadId=1) in calls) == (line == 4)
+
+
+def test_late_locals(monkeypatch):
+    monkeypatch.setattr(dap.time, "sleep", lambda _: None)
+    session = dap.Session(Mock())
+    session.request = Mock(
+        side_effect=[
+            {"scopes": [{"name": "Locals", "variablesReference": 1}]},
+            dap.DebugError("variables: unknown"),
+            {"variables": [{"name": "score", "value": "7"}]},
+        ]
+    )
+    assert session.snapshot([{"id": 0}])["locals"] == {"score": "7"}
