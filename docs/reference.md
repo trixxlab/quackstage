@@ -342,3 +342,18 @@ From a checkout with the dependencies installed, run the bundled 960 × 540 samp
 temporary Godot project with `python tools/probe_render_stability.py --godot godot --out sample`.
 Use a graphical session. The renderer defaults to gl_compatibility, with forward_plus and
 mobile selectable using `--renderer`. Check the adapter in each report before comparing PCs.
+
+### Validate incremental test selection
+
+From the checkout with the development dependencies installed, run each probe with an
+absolute path to the Godot editor. Each command downloads its pinned addon from GitHub,
+creates a disposable Git repository and runs Godot twice.
+
+```sh
+python tests/probe_incremental.py --godot /path/to/godot --framework gut
+python tests/probe_incremental.py --godot /path/to/godot --framework gdunit4
+```
+
+A mapped change selects a single passing suite. Adding a file without a mapping then
+triggers the full suite, which must report exactly one deliberately broken assertion.
+The probe succeeds only if both results and exit codes match.

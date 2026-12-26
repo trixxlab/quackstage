@@ -242,6 +242,11 @@ Aucune de ces décisions ne bloque les phases 0 à 2.
 - File de tâches SQLite pour les agents déjà démarrés, avec renouvellement et reprise.
 - [Guide des commandes de production](production-fr.md) pour le lancement des agents,
   les assets locaux, les mesures graphiques, les tests ciblés et les séquences DAP.
-- Validation restante sur poste équipé pour le rendu, les modèles IA, les frameworks de
-  tests et le débogueur en direct. Les séquences DAP ne constituent pas une console
-  interactive persistante. Les phases générales du projet gardent leurs statuts ci-dessus.
+- Godot 4.8 sous Linux a permis de vérifier en direct l’entrée dans une fonction GDScript,
+  la lecture des variables, le retour à l’appelant et la reprise de l’historique après
+  redémarrage. Le débogueur reste limité à des séquences courtes.
+- Les sondes GUT et gdUnit4 vérifient la sélection du test lié au changement, puis le
+  retour à la suite complète en présence d’un fichier inconnu.
+- Le banc d’images compare plusieurs lancements d’une scène fixe. Essais de rendu
+  logiciel sous Linux avec Mesa llvmpipe. Les mesures sur carte graphique dédiée,
+  le trajet de caméra automatisé et les modèles IA locaux restent à valider ou compléter.

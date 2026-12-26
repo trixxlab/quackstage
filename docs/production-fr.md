@@ -155,3 +155,14 @@ Pour une séquence MCP, remplace `step_over` par `"steps":["next","stepIn","step
 Maximum cinq actions par appel. Godot 4.8 a laissé la commande native de sortie sans réponse
 pendant les essais. L’outil utilise donc au plus 20 pas de type `next` pour retrouver une
 pile moins profonde. Une nouvelle interruption indépendante reste à examiner dans l’éditeur.
+
+Pour vérifier la sélection incrémentale depuis les sources, exécute les deux commandes
+avec le chemin de Godot. Elles téléchargent chacune une version précise de l’extension
+depuis GitHub et utilisent un dépôt Git temporaire. Le premier lancement vérifie le
+test ciblé. Le second ajoute un fichier sans correspondance et vérifie que la suite
+complète détecte une erreur volontaire.
+
+```powershell
+.\.venv\Scripts\python.exe tests/probe_incremental.py --godot C:/Godot/Godot.exe --framework gut
+.\.venv\Scripts\python.exe tests/probe_incremental.py --godot C:/Godot/Godot.exe --framework gdunit4
+```
