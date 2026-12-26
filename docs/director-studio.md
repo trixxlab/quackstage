@@ -98,3 +98,16 @@ Each classified write waits for a checkpoint. Errors and reported uncovered file
 the write. Standard exclusions still apply. Use a dedicated checkout of a trusted project.
 Tests and scripts still run with your permissions. For live debugger approval use a separate
 supervised editor as described in [the reference](reference.md).
+
+### Local agent queue
+
+In the Godot directory use `dcc-mcp-godot tasks --project . add "Inspect HUD" --resource ui`,
+then `dcc-mcp-godot tasks --project . claim --owner agent1`. All agents must use the same
+project directory for the queue. Use separate working copies for parallel edits.
+A claim holds one resource for 1800 seconds by default. Use renew, release or submit
+with the task number and --token from the lease. Include progress in --note. Submit
+requires a note and moves the task to review. After reviewing use approve or requeue.
+Three abandoned claims block a task until requeued. Use list to inspect progress.
+This is cooperative scheduling. The CLI does not launch agents, enforce permissions,
+check submitted claims, lock physical resources or stop expired workers.
+Removing .godot removes the SQLite queue.

@@ -107,3 +107,32 @@ Choisis une ligne exécutée régulièrement. Cette opération remplace et effac
 d’arrêt du script et transmet les variables locales à l’agent. Godot peut aussi effacer
 d’autres points d’arrêt à la connexion. Le panneau affiche la demande d’autorisation,
 le résultat arrive dans le client MCP. Le mode guarded refuse cette opération.
+
+### File de tâches locale
+
+Les assistants qui ont accès à la ligne de commande peuvent partager une file SQLite
+dans `.godot/dcc_mcp_godot/tasks.sqlite3`. Ils doivent tous pointer vers le même projet.
+Exemple PowerShell dans le dossier du jeu :
+
+```powershell
+dcc-mcp-godot tasks --project . add "Contrôler le menu" --resource interface
+dcc-mcp-godot tasks --project . add "Vérifier le personnage" --resource gpu
+$job = dcc-mcp-godot tasks --project . claim --owner agent1 | ConvertFrom-Json
+if ($job.claimed) {
+    dcc-mcp-godot tasks --project . renew $job.id --token $job.lease --note "Contrôle en cours"
+}
+dcc-mcp-godot tasks --project . list
+```
+
+Après le travail, remplace le texte par le résultat réel et l’emplacement des preuves.
+
+```powershell
+dcc-mcp-godot tasks --project . submit $job.id --token $job.lease --note "Résultat et preuves"
+```
+
+Après vérification, utilise `approve 1` ou `requeue 1` avec le bon numéro. La réservation
+expire au bout de 30 minutes sans renouvellement. Le troisième abandon bloque la tâche.
+Une seule tâche active par ressource. La ressource par défaut est project. Utilise des
+copies de travail distinctes pour les modifications parallèles. Cette file ne lance aucun
+agent, ne tue aucun processus et ne verrouille pas le GPU lui-même. Les acteurs locaux
+ont les mêmes droits ; la revue est une convention de travail. Supprimer .godot efface la file.

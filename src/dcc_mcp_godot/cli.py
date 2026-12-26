@@ -128,6 +128,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         "verify-addon",
     }:
         return _security_main(arguments[0], arguments[1:])
+    if arguments and arguments[0] == "tasks":
+        from . import tasks
+
+        return tasks.main(arguments[1:])
     if arguments and arguments[0] == "regression":
         from . import regression
 
