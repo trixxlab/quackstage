@@ -99,6 +99,14 @@ the write. Standard exclusions still apply. Use a dedicated checkout of a truste
 Tests and scripts still run with your permissions. For live debugger approval use a separate
 supervised editor as described in [the reference](reference.md).
 
+### MCP debugging
+
+Reserve an unused local port for one supervised editor. Set QUACKSTAGE_DAP_PORT=16228
+and start Godot with --editor --dap-port 16228. Start the game, load godot-editor and
+call debug_snapshot with a res:// script path, a line and replace_breakpoints=true.
+Enable step_over to inspect the next line. The agent receives local variables and the
+script's existing breakpoints are cleared. Guarded mode rejects this request.
+
 ### Local agent queue
 
 In the Godot directory use `dcc-mcp-godot tasks --project . add "Inspect HUD" --resource ui`,
@@ -111,3 +119,21 @@ Three abandoned claims block a task until requeued. Use list to inspect progress
 This is cooperative scheduling. The CLI does not launch agents, enforce permissions,
 check submitted claims, lock physical resources or stop expired workers.
 Removing .godot removes the SQLite queue.
+
+PowerShell example for claiming a task and recording progress:
+
+```powershell
+dcc-mcp-godot tasks --project . add "Check the menu" --resource interface
+dcc-mcp-godot tasks --project . add "Check the character" --resource gpu
+$job = dcc-mcp-godot tasks --project . claim --owner agent1 | ConvertFrom-Json
+if ($job.claimed) {
+    dcc-mcp-godot tasks --project . renew $job.id --token $job.lease --note "Checking"
+}
+dcc-mcp-godot tasks --project . list
+```
+
+Submit the actual results after completing the task:
+
+```powershell
+dcc-mcp-godot tasks --project . submit $job.id --token $job.lease --note "Result and evidence"
+```

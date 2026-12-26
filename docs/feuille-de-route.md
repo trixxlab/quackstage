@@ -25,7 +25,7 @@ Quatre règles valent partout :
 2. **Rien d'enfermé.** Le résultat est fait de scènes et de scripts Godot ordinaires. Il marche même si l'on
    retire l'extension.
 3. **Réutiliser avant de réécrire.** Quand une bonne extension libre existe, on la branche. On écrit ce qui manque.
-4. **Peu d'outils, mais puissants.** Le dépôt en a déjà 245. Une brique en ajoute 2 à 4, chargés seulement quand
+4. **Peu d'outils, mais puissants.** Le dépôt en a déjà 246. Une brique en ajoute 2 à 4, chargés seulement quand
    on en a besoin, sinon l'IA s'y perd.
 
 Une brique est **finie** quand elle a : son outil, son bouton, son contrôle automatique, sa page avec image, son
@@ -232,3 +232,13 @@ Aucune de ces décisions ne bloque les phases 0 à 2.
 | Compte GitHub | Tu te connectes toi-même, ce PC n'est relié à aucun compte | Phase 3 |
 | Dépôt | Privé d'abord, public quand tu l'as relu | Phase 3 |
 | Godot minimum | 4.8 pour les nouvelles briques, 4.4 pour le reste | Phase 1 |
+
+## Suivi du lot expérimental du 26 décembre 2026
+
+- Débogage GDScript par arrêt ciblé, lecture de la pile et des variables, pas suivant dans
+  la CLI et le groupe MCP godot-editor. Les points d’arrêt existants ne sont pas restaurés.
+- Contrôle facultatif des pixels et des parties par work_receipt. Historique des résumés,
+  mode guarded et recherche de régression Git en ligne de commande.
+- File de tâches SQLite pour les agents déjà démarrés, avec renouvellement et reprise.
+- Restent ouverts le pilotage complet du débogueur, le banc de performances avec rendu réel,
+  les suites unitaires incrémentales, le démarrage des agents et le suivi de création des assets.

@@ -181,3 +181,14 @@ Each check clones the committed project to a temporary directory, imports it and
 probe. Allow disk space for one copy by default or two with parallel endpoints. Dirty changes
 are excluded. No submodule initialization. Use only trusted revisions and scripts, which run
 under your account. The separate directories do not sandbox access to files or networks.
+
+Example probe for a scene that must have a Player child:
+
+```gdscript
+extends SceneTree
+func _init() -> void:
+    var scene = load("res://main.tscn").instantiate()
+    print("QS_PASS" if scene.has_node("Player") else "QS_FAIL")
+    scene.free()
+    quit(0)
+```
