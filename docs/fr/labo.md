@@ -170,3 +170,26 @@ ni la consultation de l’image ni la réussite de contrôles jamais lancés.
 Director Studio → Reçus affiche les 20 derniers résumés enregistrés dans
 `.godot/dcc_mcp_godot/receipts.json`. Vérifie `history_saved` en cas de problème.
 `previous_receipt` est historique. Après redémarrage, il faut rejouer et refaire la capture.
+
+## Retrouver une régression dans Git
+
+Dans un dépôt de confiance contenant project.godot à la racine, lance
+`dcc-mcp-godot regression --project . --good HEAD~10 --bad HEAD --probe check.gd --workers 2`.
+Le script de test reste identique pour chaque version. Il doit étendre SceneTree, afficher une
+seule ligne QS_PASS ou QS_FAIL puis appeler quit(0). Par exemple :
+
+```gdscript
+extends SceneTree
+func _init() -> void:
+    var scene = load("res://main.tscn").instantiate()
+    print("QS_PASS" if scene.has_node("Player") else "QS_FAIL")
+    scene.free()
+    quit(0)
+```
+
+La commande vérifie les bornes, cherche par dichotomie et rejoue les deux versions voisines.
+Elle suppose une seule transition sur la lignée du premier parent, limitée à 4 096 commits.
+Une erreur d’import, un résultat instable ou un délai dépassé rend le verdict incertain.
+Code 0 si une frontière est trouvée. Prévois une copie temporaire du dépôt ou deux avec
+les bornes en parallèle. Seuls les fichiers commités sont repris, sans initialiser les
+sous-modules. Les anciennes versions et la sonde s’exécutent avec tes permissions.

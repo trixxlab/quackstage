@@ -168,3 +168,16 @@ A normal receipt still reports all blockers under `visual_gate`.
 Director Studio → Receipts lists the last 20 summaries in
 `.godot/dcc_mcp_godot/receipts.json`. Check `history_saved` for write failures.
 `previous_receipt` is history only. Re-run the game and capture again after restarting.
+
+## Find a Git regression from the CLI
+
+In a trusted Git repository with project.godot at its root, run
+`dcc-mcp-godot regression --project . --good HEAD~10 --bad HEAD --probe check.gd --workers 2`.
+Use a fixed SceneTree script that prints exactly one QS_PASS or QS_FAIL line then calls quit(0).
+The tool tests both ends, bisects the first-parent chain and repeats both neighboring commits.
+It assumes a single transition within 4096 commits. A timeout, broken import, missing marker
+or inconsistent result gives no verdict. Exit 0 means a boundary was found. Read the JSON runs.
+Each check clones the committed project to a temporary directory, imports it and runs the same
+probe. Allow disk space for one copy by default or two with parallel endpoints. Dirty changes
+are excluded. No submodule initialization. Use only trusted revisions and scripts, which run
+under your account. The separate directories do not sandbox access to files or networks.
